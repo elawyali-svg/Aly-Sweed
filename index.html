@@ -74,7 +74,7 @@ body.dark .theme i:before{content:"\263E"}
 
 /* ---------- main ---------- */
 .main{grid-column:2;position:relative;min-height:0;overflow:hidden}
-#frame{display:none;width:100%;height:100%;border:0;background:transparent}
+#frame,#frame2{display:none;width:100%;height:100%;border:0;background:transparent}
 .load{display:none;position:absolute;inset:0;background:color-mix(in srgb,var(--canvas) 82%,transparent);align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--brand);font-weight:500;z-index:5}
 .load.show{display:flex}
 .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brand);animation:sp .8s linear infinite}
@@ -247,6 +247,7 @@ body.dark .sw-sv.zero b{color:#F0766C}
     </div>
   </div>
   <iframe id="frame" title="Work Tools"></iframe>
+  <iframe id="frame2" title="Smart Alternatives"></iframe>
   <div class="load" id="load"><div class="spin"></div><div>Loading&hellip;</div></div>
 </main>
 
@@ -286,7 +287,7 @@ const SQL_NAME="3.69.2.88/reports/report/IT/ASH/Stock%20Control/Item%20Stock%20A
 const DOTCARE="ancbackoffice.andalusiagroup.net:8090/dashboard";
 const ASH_SHEET="https://andalusiagroupegypt.sharepoint.com/sites/EGYOperation/_layouts/15/Doc.aspx?sourcedoc=%7BFE8C1974-0B1A-43E1-A964-32E01A0661CC%7D&file=Medication%20Ordering%20Sheet.xlsx&action=default&mobileredirect=true";
 const DRUGEYE="https://www.drugeye.pharorg.com/drugeyeapp/android-search/drugeye-android-live-go.aspx?gname=3287geno";
-const TITLES={welcome:'Dashboard',s3:'Urgent Request',s4:'Name Matcher',s5:'Monthly Order',s1:'Stock Report Cleaner',s2:'In-Stock Report Converter',s6:'STOCK TOTAL TRANSFERS OUT'};
+const TITLES={welcome:'Dashboard',s3:'Urgent Request',s4:'Name Matcher',s5:'Monthly Order',s1:'Stock Report Cleaner',s2:'In-Stock Report Converter',s6:'STOCK TOTAL TRANSFERS OUT',s7:'Smart Alternatives'};
 const ic=p=>'<svg class="i" viewBox="0 0 24 24">'+p+'</svg>';
 const I={
  bolt:ic('<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>'),
@@ -302,17 +303,19 @@ const I={
  cal:ic('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15h3"/>'),
  out:ic('<path d="M3 5v14"/><path d="M7 12h13M15 7l5 5-5 5"/>'),
  subs:ic('<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/><path d="M14 7h6l-2-2M10 17H4l2 2"/>'),
+ alt:ic('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'),
  chev:ic('<path d="m9 6 6 6-6 6"/>')
 };
 /* [label, action, icon, screen id (for the active highlight)] */
 const NAV=[
- {h:'Work tools',l:[['Urgent Request',"go('s3')",I.bolt,'s3'],['Name Matcher',"go('s4')",I.find,'s4'],['Monthly Order',"go('s5')",I.cal,'s5'],['Stock Report Cleaner',"go('s1')",I.grid,'s1'],['In-Stock Report Converter',"go('s2')",I.conv,'s2'],['STOCK TOTAL TRANSFERS OUT',"go('s6')",I.out,'s6'],['Drug Substitutes',"SUBS.toggle()",I.subs,'sw']]},
+ {h:'Work tools',l:[['Urgent Request',"go('s3')",I.bolt,'s3'],['Smart Alternatives',"go('s7')",I.alt,'s7'],['Name Matcher',"go('s4')",I.find,'s4'],['Monthly Order',"go('s5')",I.cal,'s5'],['Stock Report Cleaner',"go('s1')",I.grid,'s1'],['In-Stock Report Converter',"go('s2')",I.conv,'s2'],['STOCK TOTAL TRANSFERS OUT',"go('s6')",I.out,'s6'],['Drug Substitutes',"SUBS.toggle()",I.subs,'sw']]},
  {h:'ASH',l:[['SQL - Item Stock At All Stores',"openSQLVariant('menu')",I.db]]},
  {h:'CHQ',l:[['SQL - Item Stock At All Stores',"openSQL('chq')",I.db]]},
  {h:'Links',l:[['DrugEye',"openLink(DRUGEYE)",I.pill],['ASH Sheet',"openLink(ASH_SHEET)",I.sheet],['DotCare',"openDotcare()",I.ext]]},
  {h:'Setup',l:[['Login settings',"openSettings()",I.sliders],['Delete all data',"toolFn('clearAll')",I.trash]]}
 ];
 const HOME_ROWS=[
+ ['s7','Smart Alternatives','Match an urgent sheet against stock, incoming POs and the monthly order, and get Smart Alternatives from the same active ingredient group when an item is not available.',I.alt],
  ['s4','Name Matcher','Find stock and incoming POs for item names written without codes.',I.find],
  ['s5','Monthly Order','Follow the monthly order: how much arrived, what is left and what still needs to be ordered.',I.cal],
  ['s1','Stock Report Cleaner','Turn a Stock At Date report into a clean sheet of code, name and quantity.',I.grid],
@@ -375,25 +378,32 @@ function palVars(){const p=PALS[palIx];if(!p.l)return null;const a=document.body
   o['--th']='color-mix(in srgb,'+o['--inp']+' 70%,'+o['--line']+' 30%)';o['--th-line']=o['--brand'];
   o['--hover']='color-mix(in srgb,'+o['--brand']+' 9%,transparent)';o['--apv-bg']='color-mix(in srgb,'+o['--brand']+' 11%,transparent)';
   o['--apv-bar']=o['--brand'];o['--badge-bg']=o['--ink'];o['--badge-tx']=o['--paper'];return o}
-function pushPal(){if(!ready)return;const o=palVars();if(o)delete o['--amber'];$('frame').contentWindow.postMessage({pal:o||{}},'*')}
+function pushPal(){const o=palVars();if(ready){const o1=o?Object.assign({},o):null;if(o1)delete o1['--amber'];$('frame').contentWindow.postMessage({pal:o1||{}},'*')}if(ready2)$('frame2').contentWindow.postMessage({pal:o||{}},'*')}
 function applyPalette(){const o=palVars(),b=document.body.style;
   PAL_KEYS.map(k=>'--'+k).concat(PAL_EXTRA).forEach(k=>b.removeProperty(k));
   if(o)Object.keys(o).forEach(k=>b.setProperty(k,o[k]));
   const btn=$('pal');if(btn){const s=PALS[palIx].sw;btn.querySelectorAll('b').forEach((e,i)=>e.style.background=s[i]);btn.title='Colors: '+PALS[palIx].n+' - click to change'}
   pushPal()}
 function cyclePalette(){palIx=(palIx+1)%PALS.length;try{localStorage.setItem('dcPal',String(palIx))}catch(e){}applyPalette()}
-function setTheme(m){document.body.classList.toggle('dark',m==='dark');try{localStorage.setItem('dcTheme',m)}catch(e){}if(ready)$('frame').contentWindow.postMessage({theme:m},'*');applyPalette()}
+function setTheme(m){document.body.classList.toggle('dark',m==='dark');try{localStorage.setItem('dcTheme',m)}catch(e){}if(ready)$('frame').contentWindow.postMessage({theme:m},'*');if(ready2)$('frame2').contentWindow.postMessage({theme:m},'*');applyPalette()}
 function toggleTheme(){setTheme(document.body.classList.contains('dark')?'light':'dark')}
 let ready=false,pending=null,loaded=false;
+let ready2=false,loaded2=false;
 function loadFrame(){if(loaded)return;const src=$('toolsSrc');if(!src){setTimeout(loadFrame,100);return}loaded=true;$('load').classList.add('show');const f=$('frame');
   f.onload=()=>setTimeout(()=>{$('load').classList.remove('show');if(!ready&&pending){ready=true;f.contentWindow.postMessage({theme:document.body.classList.contains('dark')?'dark':'light'},'*');pushPal();f.contentWindow.postMessage({nav:pending},'*');doSearch()}},2500);
   f.srcdoc=src.textContent.replace(/<\\\/script/g,'</script');setTimeout(()=>$('load').classList.remove('show'),8000)}
+function loadFrame2(){if(loaded2)return;const src=$('smartSrc');if(!src){setTimeout(loadFrame2,100);return}loaded2=true;$('load').classList.add('show');const f=$('frame2');
+  f.onload=()=>setTimeout(()=>{$('load').classList.remove('show');if(!ready2)smartHello()},2500);
+  f.srcdoc=src.textContent.replace(/<\\\/script/g,'</script');setTimeout(()=>$('load').classList.remove('show'),8000)}
+function smartHello(){ready2=true;$('load').classList.remove('show');$('frame2').contentWindow.postMessage({theme:document.body.classList.contains('dark')?'dark':'light'},'*');pushPal();doSearch()}
 let selN=0;
-addEventListener('message',e=>{if(e.data&&e.data.sel!==undefined)selN=e.data.sel;if(e.data&&e.data.toolsReady){ready=true;$('load').classList.remove('show');$('frame').contentWindow.postMessage({theme:document.body.classList.contains('dark')?'dark':'light'},'*');pushPal();if(pending){$('frame').contentWindow.postMessage({nav:pending},'*')}doSearch()}});
+addEventListener('message',e=>{if(e.data&&e.data.smartReady&&!ready2)smartHello();if(e.data&&e.data.sel!==undefined)selN=e.data.sel;if(e.data&&e.data.toolsReady){ready=true;$('load').classList.remove('show');$('frame').contentWindow.postMessage({theme:document.body.classList.contains('dark')?'dark':'light'},'*');pushPal();if(pending){$('frame').contentWindow.postMessage({nav:pending},'*')}doSearch()}});
 function toolFn(f){closeAll();if(ready)$('frame').contentWindow.postMessage({fn:f},'*')}
 /* every page remembers its own search: leaving a page empties the box, coming back restores that page's search */
 let curScr='welcome'; const SRCH={};
 function go(id){closeAll();SRCH[curScr]=$('q').value;curScr=id;$('q').value=SRCH[id]||'';markNav(id);$('title').textContent=TITLES[id]||'Dashboard';try{localStorage.setItem('dcScreen',id)}catch(e){}
+  if(id==='s7'){$('welcome').style.display='none';$('frame').style.display='none';$('frame2').style.display='block';if(!loaded2)loadFrame2();else doSearch();return}
+  $('frame2').style.display='none';
   if(id==='welcome'){$('welcome').style.display='block';$('frame').style.display='none';doSearch();return}
   $('welcome').style.display='none';$('frame').style.display='block';pending=id;
   if(!loaded)loadFrame();else if(ready){$('frame').contentWindow.postMessage({nav:id},'*');doSearch()}}
@@ -407,7 +417,7 @@ function homeSearch(v){
 function doSearch(){
   const v=$('q').value;
   if($('welcome').style.display!=='none')homeSearch(v);
-  if(ready)$('frame').contentWindow.postMessage({search:v},'*');
+  if(curScr==='s7'){if(ready2)$('frame2').contentWindow.postMessage({search:v},'*')}else if(ready)$('frame').contentWindow.postMessage({search:v},'*');
 }
 /* ===== Drug Substitutes: floating window ===== */
 const SUBS=(function(){
@@ -742,6 +752,1632 @@ try{setTheme(localStorage.getItem('dcTheme')||'light')}catch(e){}
 document.addEventListener('DOMContentLoaded',()=>{try{const s=localStorage.getItem('dcScreen');if(s&&s!=='welcome'&&TITLES[s])go(s)}catch(e){console.error(e)}});
 addEventListener('keydown',e=>{if(e.key==='Escape'){closeAll();$('ov').classList.remove('show');$('sqlov').classList.remove('show')}});
 addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='p'||e.key==='P')&&selN>0&&curScr!=='welcome'&&ready){e.preventDefault();$('frame').contentWindow.postMessage({printSel:1},'*')}});
+</script>
+<script type="text/plain" id="smartSrc">
+<!doctype html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"><\/script>
+<style>
+:root{
+  --canvas:#F1F4F2;--paper:#FFFFFF;--ink:#14211F;--muted:#5C6E69;--line:#D8E0DC;--inp:#ECF1EE;--th:#E4ECE8;
+  --brand:#0E7C66;--brand-d:#0A6452;--amber:#F2A93B;--pine:#0D3B35;--on-brand:#FFFFFF;
+  --good:#0B6B3E;--good-bg:#DDF3E8;--bad:#B3261E;--bad-bg:#FBE7E5;--warn:#8A5A10;--warn-bg:#FBF0DA;
+  --shadow:0 12px 32px rgba(13,59,53,.18);
+  /* names used by this tool, mapped to the shared ones */
+  --bg:transparent;--panel:var(--paper);--field:var(--inp);--primary:var(--brand);--primary-dark:var(--brand-d);
+  --dark-teal:var(--pine);--orange:var(--amber);--chip:var(--inp);--head-bg:var(--th);
+}
+html[data-theme="dark"]{
+  --canvas:#0E1A17;--paper:#121F1C;--ink:#E3ECE8;--muted:#8DA39B;--line:#243630;--inp:#192925;--th:#1A2B27;
+  --brand:#2FB596;--brand-d:#27997F;--amber:#F2B04E;--pine:#071E1B;--on-brand:#06201B;
+  --good:#3ECF9F;--good-bg:#14352A;--bad:#FF8A80;--bad-bg:#3D1D1A;--warn:#F3C67C;--warn-bg:#3A2F14;
+  --shadow:0 12px 32px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+body,body *,button,input,select,textarea,th,td{font-family:"Segoe UI",Tahoma,Arial,sans-serif!important;font-weight:700!important}
+html,body{background:transparent!important}
+body{margin:0;color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:13.5px;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+
+/* ---------- page (standalone, full width) ---------- */
+.content{padding:16px 22px 18px;width:100%;max-width:none;margin:0;height:100vh;height:100dvh;display:flex;flex-direction:column;gap:12px}
+.page-head{display:none!important;align-items:center;gap:14px;margin:0;flex:0 0 auto}
+.page-head h1{font-size:20px;font-weight:700;margin:0;white-space:nowrap}
+.page-head .spacer{flex:1}
+.theme-btn{width:52px;height:28px;border-radius:99px;border:1px solid var(--line);background:var(--field);
+  position:relative;flex:0 0 52px;padding:0}
+.theme-btn .knob{position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
+  background:var(--dark-teal);color:var(--orange);display:grid;place-items:center;font-size:12px;transition:left .2s}
+html[data-theme="dark"] .theme-btn .knob{left:26px}
+.page-search{position:relative;width:min(340px,100%);margin-left:auto}
+.page-search input{width:100%;height:34px;background:var(--field);border:1px solid var(--line);border-radius:7px;
+  padding:0 12px 0 32px;font-size:13px}
+.page-search .mag{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px}
+@media(max-width:900px){
+  .content{padding:10px}
+  .page-head{flex-wrap:wrap}
+  .page-head h1{font-size:17px}
+  .page-search{order:3;flex:1 1 100%;width:auto;margin-left:0}
+  .theme-btn{margin-left:auto}
+}
+
+/* ---------- compact upload row ---------- */
+.card-panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.uploads-card{flex:0 0 auto}
+.uploads{display:grid;grid-template-columns:repeat(5,1fr);gap:0;padding:8px 6px}
+@media(max-width:1100px){.uploads{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:640px){.uploads{grid-template-columns:repeat(2,1fr)}}
+.card{padding:2px 10px;position:relative;min-width:0}
+.card.drag{background:var(--field);border-radius:6px}
+.up-label{font-size:12px;font-weight:700;margin:0 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card.new .up-label{color:var(--brand)}
+.up-field{display:flex;align-items:center;gap:8px;height:28px;background:var(--field);
+  border:1px solid var(--line);border-radius:5px;padding:0 4px 0 10px;min-width:0}
+.choose{font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;padding:4px 0}
+.choose:hover{color:var(--primary)}
+.up-name{font-size:12px;font-weight:600;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.up-none{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.removefile{background:none;border:0;color:var(--bad);font-size:14px;font-weight:800;padding:2px 6px;flex:0 0 auto;line-height:1}
+.up-err{font-size:11px;color:var(--bad);font-weight:600;margin-top:4px;line-height:1.4}
+input[type=file]{display:none}
+@media(max-width:640px){.card{padding:2px 6px}.up-field{gap:5px;padding-left:7px}
+  .choose,.up-name,.up-none{font-size:11px}}
+
+/* ---------- results / toolbar ---------- */
+.results{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;position:relative}
+.results-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 12px}
+.results-head h2{font-size:14px;font-weight:700;margin:0}
+.summary{color:var(--muted);font-size:12.5px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;flex:1;min-width:0}
+@media(max-width:760px){.toolbar{flex:1 1 100%}.grow{flex:1 1 150px;margin-left:0;max-width:none}}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12px;font-weight:600;color:var(--muted)}
+.field input{background:var(--field);border:1px solid var(--line);border-radius:6px;
+  padding:0 10px;height:30px;font-size:12.5px;width:100%}
+.field input:focus,.page-search input:focus{outline:2px solid var(--primary);outline-offset:0;border-color:var(--primary)}
+.grow{flex:1 1 220px;max-width:420px;margin-left:auto}
+#manualQty{width:58px;height:30px;background:var(--field);border:1px solid var(--line);border-radius:6px;padding:0 8px;font-size:12.5px}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:0 12px;
+  font-weight:600;font-size:12.5px;height:30px;white-space:nowrap}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.outline{border-color:var(--primary);color:var(--primary)}
+.btn.outline:hover{background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--primary)}
+.btn:hover{border-color:var(--primary);color:var(--primary)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-brand)}
+.btn.primary:hover{background:var(--primary-dark);color:var(--on-brand)}
+.btn.danger{color:var(--bad)}
+.btn.danger:hover{border-color:var(--bad);color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:0 11px;
+  font-size:12px;font-weight:600;height:25px}
+.chip[aria-pressed=true]{background:var(--primary);color:var(--on-brand);border-color:var(--primary)}
+.chip .cnt{opacity:.75;font-size:11.5px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 8px;align-items:center}
+.tabs .lbl{font-size:12.5px;font-weight:600;color:var(--muted)}
+.tab{border:1px solid var(--line);background:var(--field);border-radius:6px;padding:0 12px;font-weight:600;height:28px;font-size:12.5px}
+.tab[aria-pressed=true]{background:var(--orange);border-color:var(--orange);color:#1B1403}
+.colpanel{display:none;padding:0 12px 8px}
+.colpanel.open{display:block}
+.colpanel .inner{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px}
+.colpanel h3{margin:0 0 9px;font-size:13px}
+.colpanel .opts{display:flex;flex-wrap:wrap;gap:7px}
+.colopt{border:1px solid var(--line);background:var(--panel);border-radius:99px;padding:0 12px;font-size:12px;font-weight:600;height:27px}
+.colopt[aria-pressed=false]{opacity:.45;text-decoration:line-through}
+.saveline{display:none;padding:0 12px 8px;font-size:12px;color:var(--muted)}
+.saveline.show{display:block}
+.saveline .err{color:var(--bad);font-weight:600}
+.ac-wrap{position:relative}
+.ac-list{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--panel);border:1px solid var(--line);
+  border-radius:8px;box-shadow:var(--shadow);z-index:40;max-height:320px;overflow:auto;display:none;pointer-events:none}
+.ac-item{pointer-events:auto}
+.ac-list.open{display:block}
+.ac-item{padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:center;min-height:40px}
+.ac-item:last-child{border-bottom:0}
+.ac-item.active,.ac-item:hover{background:var(--field)}
+.ac-item .nm{font-weight:600;font-size:12.5px}
+.ac-item .meta{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.ac-empty{padding:11px 12px;color:var(--muted);font-size:12.5px}
+
+/* ---------- table ---------- */
+.table-scroll{overflow:auto;flex:1 1 auto;min-height:0;border-top:1px solid var(--line)}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:980px;font-size:12.5px}
+thead th{position:sticky;background:var(--head-bg);color:var(--ink);text-align:left;padding:0;z-index:3;border-bottom:1px solid var(--line)}
+thead tr:first-child th{top:0}
+thead tr.filterrow th{top:36px;background:var(--panel);z-index:2}
+.th-btn{color:var(--ink)}
+.th-btn{background:none;border:0;color:inherit;font-weight:700;font-size:11.5px;letter-spacing:.3px;
+  padding:0 10px;width:100%;text-align:left;height:36px;white-space:nowrap}
+.th-btn .arr{color:var(--primary);font-size:10px}
+.filterrow input{width:calc(100% - 12px);margin:4px 6px;border:1px solid var(--line);border-radius:5px;
+  background:var(--field);padding:0 8px;font-size:12px;height:26px}
+tbody td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:hover{background:var(--field)}
+td.num{color:var(--muted);font-weight:600}
+td.code{font-weight:600;white-space:nowrap}
+td.item{font-weight:600;min-width:220px}
+td.item .orig{display:block;font-size:11.5px;color:var(--muted);font-weight:500;margin-top:2px}
+td.item .replaced-tag{display:inline-block;background:var(--warn-bg);color:var(--warn);font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px}
+td.active-cell{min-width:150px;color:var(--muted)}
+td.active-cell .grp{display:inline-block;background:var(--chip);border-radius:4px;padding:0 6px;font-weight:700;color:var(--ink);font-size:11px;margin-left:5px}
+td.qty{font-weight:700;text-align:center}
+td.stock{text-align:center;font-weight:800;font-size:13.5px}
+.stock-pos{color:var(--good)} .stock-zero{color:var(--bad)}
+td.po{min-width:150px}
+td.po .vendor{color:var(--muted);display:block;font-size:11.5px}
+td.po .meta{color:var(--muted);display:block;font-size:11px}
+.pill{display:inline-block;border-radius:99px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}
+.pill.good{background:var(--good-bg);color:var(--good)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.pill.gray{background:var(--chip);color:var(--muted)}
+td.monthly{text-align:center;font-weight:700}
+.altbtn{display:inline-flex;align-items:center;gap:5px;border-radius:99px;border:1px solid var(--primary);
+  background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand);font-weight:800;padding:0 13px;height:28px;white-space:nowrap;font-size:12.5px}
+.altbtn:hover{background:var(--primary);color:var(--on-brand)}
+.alt-dash{color:var(--muted)}
+.undo-btn{background:none;border:0;color:var(--bad);font-weight:700;font-size:11.5px;padding:2px;min-height:24px}
+.del-btn{background:none;border:0;color:var(--bad);font-weight:800;padding:2px 6px;min-height:24px}
+td[contenteditable]{outline:2px solid var(--orange);background:var(--warn-bg)}
+.empty{padding:48px 20px;text-align:center;color:var(--muted)}
+.empty .big{font-size:16px;font-weight:700;color:var(--ink);margin-bottom:6px}
+.empty p{margin:4px auto;max-width:560px;line-height:1.7}
+.showing{padding:6px 12px;font-size:12px;color:var(--muted);border-top:1px solid var(--line);flex:0 0 auto}
+
+/* ---------- modal / toast ---------- */
+.overlay{position:fixed;inset:0;background:rgba(6,25,23,.55);z-index:80;display:none;align-items:flex-end;justify-content:center}
+.overlay.open{display:flex}
+@media(min-width:720px){.overlay{align-items:center;padding:20px}}
+.sheet{background:var(--panel);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:12px 12px 0 0;padding:20px;
+  padding-bottom:calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+@media(min-width:720px){.sheet{border-radius:12px}}
+.sheet h2{margin:0 0 4px;font-size:18px}
+.sheet .close{float:right;background:var(--chip);border:0;border-radius:50%;width:34px;height:34px;font-size:16px;font-weight:700}
+.alt-head{background:var(--field);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:12px 0;line-height:1.8}
+.alt-head .nm{font-weight:800}
+.alt-card{border:1px solid var(--line);border-left:3px solid var(--primary);border-radius:8px;padding:12px 14px;margin-bottom:10px;
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.alt-card .info{flex:1 1 300px;line-height:1.7}
+.alt-card .nm{font-weight:800;font-size:13.5px}
+.alt-card .meta{color:var(--muted);font-size:12px}
+.alt-card .nums{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.adopt{background:var(--primary);color:var(--on-brand);border:0;border-radius:6px;padding:0 16px;font-weight:700;height:34px;font-size:12.5px}
+.adopt:hover{background:var(--primary-dark)}
+.adopt:disabled{background:var(--chip);color:var(--muted)}
+.toast{position:fixed;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:0;right:0;
+  display:flex;justify-content:center;z-index:100;pointer-events:none;padding:0 14px}
+.toast span{background:var(--dark-teal);color:#fff;border:1px solid rgba(255,255,255,.14);border-radius:8px;padding:11px 18px;font-weight:600;box-shadow:var(--shadow);
+  opacity:0;transform:translateY(8px);transition:.25s;max-width:640px;text-align:center;line-height:1.55;font-size:13px}
+.toast.show span{opacity:1;transform:none}
+@media print{
+  .page-head,.uploads-card,.toolbar,.chips,.tabs,.colpanel,.saveline,.filterrow{display:none!important}
+  .content{height:auto}.table-scroll{overflow:visible}body{background:#fff!important}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style></head>
+<body>
+
+<div class="content">
+    <div class="page-head">
+      <h1>Urgent Request</h1>
+      <div class="page-search">
+        <span class="mag">⌕</span>
+        <input type="search" id="globalSearch" placeholder="Search this page (name, code)" aria-label="Search this page (name, code)">
+      </div>
+      <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle dark mode"><span class="knob">☀</span></button>
+    </div>
+
+    <section class="card-panel uploads-card"><div class="uploads" id="uploads"></div></section>
+
+    <section class="card-panel results">
+      <div class="results-head">
+        <h2>Results</h2>
+        <span class="summary" id="summary"></span>
+        <div class="toolbar">
+          <div class="field grow ac-wrap">
+            <input type="search" id="manualSearch" placeholder="Add an item by name or code" aria-label="Add an item by name or code" autocomplete="off">
+            <div class="ac-list" id="acList" role="listbox"></div>
+          </div>
+          <input type="number" id="manualQty" value="1" min="0" step="any" aria-label="Qty" title="Qty">
+          <button class="btn outline" id="addLineBtn" type="button">Add line</button>
+          <button class="btn" id="removeAddedBtn" type="button">Remove added</button>
+          <button class="btn" id="colsBtn" type="button">Columns</button>
+          <button class="btn" id="resetEditsBtn" type="button">Reset edits</button>
+          <button class="btn primary" id="exportBtn" type="button">Export to Excel</button>
+        </div>
+      </div>
+
+      <div class="colpanel" id="colPanel">
+        <div class="inner">
+          <h3>Show / hide columns (click a column)</h3>
+          <div class="opts" id="colOpts"></div>
+        </div>
+      </div>
+
+      <div class="tabs" id="sheetTabs" style="display:none"></div>
+      <div class="chips" id="chips"></div>
+      <div class="saveline" id="saveLine"></div>
+
+      <div class="table-scroll" id="tableScroll">
+        <table id="resultTable">
+          <thead id="thead"></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty" id="emptyState"></div>
+      </div>
+      <div class="showing" id="showing"></div>
+    </section>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="sheet" id="sheetBox"></div>
+</div>
+<div class="toast" id="toast"><span></span></div>
+
+<script>
+"use strict";
+/* ================================================================
+   Urgent Request + Alternatives
+   5 files: Urgent / In-stock PO / Stock at date / Monthly / Active ingredient sheet
+   All processing is local; files are saved in IndexedDB on the device.
+   ================================================================ */
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); }
+function num(v){
+  if(v==null||v==="") return 0;
+  if(typeof v==="number") return isFinite(v)?v:0;
+  var n = parseFloat(String(v).replace(/[,٬\s]/g,"").replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d);}));
+  return isFinite(n)?n:0;
+}
+function fmt(n){
+  if(n==null||n==="") return "—";
+  var x = Number(n);
+  return x.toLocaleString("en-US",{maximumFractionDigits:2});
+}
+function normCode(c){ return String(c==null?"":c).trim().toUpperCase().replace(/\s+/g,""); }
+function codeKey(c){
+  var k = normCode(c);
+  if(/^\d+$/.test(k)) k = k.replace(/^0+(?=\d)/,"");
+  return k;
+}
+function normName(s){ return String(s==null?"":s).toUpperCase().replace(/[^A-Z0-9\u0600-\u06FF]/g,""); }
+function normHeader(h){ return String(h==null?"":h).toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]/g,""); }
+
+/* بحث بالنجمة * مع تجاهل المسافات والعلامات */
+function normSearch(s){ return String(s==null?"":s).toLowerCase().replace(/[^a-z0-9\u0600-\u06FF*]/g,""); }
+function wildMatch(pattern, text){
+  var p = normSearch(pattern);
+  if(!p) return true;
+  var t = normSearch(text);
+  if(p.indexOf("*")===-1) return t.indexOf(p)!==-1;
+  var parts = p.split("*").filter(function(x){return x.length;});
+  if(!parts.length) return true;
+  var pos = 0;
+  for(var i=0;i<parts.length;i++){
+    var idx = t.indexOf(parts[i], pos);
+    if(idx===-1) return false;
+    pos = idx + parts[i].length;
+  }
+  return true;
+}
+
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast"); t.querySelector("span").textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){t.classList.remove("show");},3400);
+}
+
+/* ---------------- IndexedDB لحفظ الملفات ---------------- */
+var idbPromise=null;
+function openIDB(){
+  if(idbPromise) return idbPromise;
+  idbPromise = new Promise(function(resolve,reject){
+    if(!window.indexedDB){ reject(new Error("no idb")); return; }
+    var req = indexedDB.open("urgent-request-alt",1);
+    req.onupgradeneeded=function(){ req.result.createObjectStore("files"); };
+    req.onsuccess=function(){ resolve(req.result); };
+    req.onerror=function(){ reject(req.error); };
+  });
+  return idbPromise;
+}
+function idbOp(mode, fn){
+  return openIDB().then(function(db){
+    return new Promise(function(resolve,reject){
+      var tx=db.transaction("files",mode), store=tx.objectStore("files"), req=fn(store);
+      tx.oncomplete=function(){ resolve(req?req.result:undefined); };
+      tx.onerror=function(){ reject(tx.error); };
+      tx.onabort=function(){ reject(tx.error||new Error("aborted")); };
+    });
+  });
+}
+var saveError=false;
+function setSaveLine(){
+  var el=$("saveLine");
+  if(saveError){
+    el.classList.add("show");
+    el.innerHTML='<span class="err">Saving on this device was refused — data works now but will be lost after refresh. Free up space or open the page directly in the browser.</span>';
+  }else{
+    el.classList.remove("show");
+    el.textContent="";
+  }
+}
+
+/* ---------------- قراءة ملفات Excel ----------------
+   SheetJS لو متاح، ولو الصفحة أوفلاين فيه قارئ xlsx مدمج. */
+function readWorkbook(buffer, filename){
+  if(window.XLSX){
+    var wb = XLSX.read(new Uint8Array(buffer), {type:"array", cellDates:true});
+    var sheets={};
+    wb.SheetNames.forEach(function(name){
+      sheets[name]=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});
+    });
+    return Promise.resolve({names:wb.SheetNames.slice(), sheets:sheets});
+  }
+  if(/\.xls$/i.test(filename||"")){
+    return Promise.reject(new Error("Old .xls files need internet once for the reader library, or save as .xlsx and upload again."));
+  }
+  return readXlsxBuiltin(buffer);
+}
+
+function inflateRaw(bytes){
+  if(typeof DecompressionStream==="undefined") return Promise.reject(new Error("This browser cannot unpack xlsx offline."));
+  var ds=new DecompressionStream("deflate-raw");
+  var stream=new Blob([bytes]).stream().pipeThrough(ds);
+  return new Response(stream).arrayBuffer();
+}
+function unzipEntries(buffer){
+  var dv=new DataView(buffer), u8=new Uint8Array(buffer);
+  var eocd=-1;
+  for(var i=buffer.byteLength-22;i>=Math.max(0,buffer.byteLength-66000);i--){
+    if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; }
+  }
+  if(eocd===-1) return Promise.reject(new Error("This file is not a valid xlsx."));
+  var count=dv.getUint16(eocd+10,true), cdOff=dv.getUint32(eocd+16,true);
+  var entries={}, p=cdOff, jobs=[];
+  var dec=new TextDecoder("utf-8");
+  for(var n=0;n<count;n++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    var method=dv.getUint16(p+10,true), compSize=dv.getUint32(p+20,true);
+    var nameLen=dv.getUint16(p+28,true), extraLen=dv.getUint16(p+30,true), commentLen=dv.getUint16(p+32,true);
+    var localOff=dv.getUint32(p+42,true);
+    var name=dec.decode(u8.subarray(p+46,p+46+nameLen));
+    (function(name,method,compSize,localOff){
+      var lNameLen=dv.getUint16(localOff+26,true), lExtraLen=dv.getUint16(localOff+28,true);
+      var start=localOff+30+lNameLen+lExtraLen;
+      var comp=u8.subarray(start,start+compSize);
+      var job=(method===0?Promise.resolve(comp.buffer.slice(comp.byteOffset,comp.byteOffset+comp.byteLength)):inflateRaw(comp))
+        .then(function(buf){ entries[name]=buf; });
+      jobs.push(job);
+    })(name,method,compSize,localOff);
+    p+=46+nameLen+extraLen+commentLen;
+  }
+  return Promise.all(jobs).then(function(){ return entries; });
+}
+function xmlText(buf){ return new DOMParser().parseFromString(new TextDecoder("utf-8").decode(buf),"application/xml"); }
+function colIndex(ref){
+  var m=/^([A-Z]+)/.exec(ref||""); if(!m) return 0;
+  var idx=0; for(var i=0;i<m[1].length;i++) idx=idx*26+(m[1].charCodeAt(i)-64);
+  return idx-1;
+}
+function readXlsxBuiltin(buffer){
+  return unzipEntries(buffer).then(function(entries){
+    var shared=[];
+    if(entries["xl/sharedStrings.xml"]){
+      var sdoc=xmlText(entries["xl/sharedStrings.xml"]);
+      var sis=sdoc.getElementsByTagName("si");
+      for(var i=0;i<sis.length;i++){
+        var ts=sis[i].getElementsByTagName("t"), txt="";
+        for(var j=0;j<ts.length;j++) txt+=ts[j].textContent;
+        shared.push(txt);
+      }
+    }
+    var rels={};
+    if(entries["xl/_rels/workbook.xml.rels"]){
+      var rdoc=xmlText(entries["xl/_rels/workbook.xml.rels"]);
+      var relEls=rdoc.getElementsByTagName("Relationship");
+      for(var r=0;r<relEls.length;r++) rels[relEls[r].getAttribute("Id")]=relEls[r].getAttribute("Target");
+    }
+    var wdoc=xmlText(entries["xl/workbook.xml"]);
+    var sheetEls=wdoc.getElementsByTagName("sheet"), names=[], sheets={};
+    for(var s=0;s<sheetEls.length;s++){
+      var sname=sheetEls[s].getAttribute("name")||("Sheet"+(s+1));
+      var rid=sheetEls[s].getAttribute("r:id")||sheetEls[s].getAttributeNS("http://schemas.openxmlformats.org/officeDocument/2006/relationships","id");
+      var target=rels[rid]||("worksheets/sheet"+(s+1)+".xml");
+      var path=target.charAt(0)==="/"?target.slice(1):("xl/"+target.replace(/^\.\//,""));
+      path=path.replace("xl/xl/","xl/");
+      var buf=entries[path];
+      names.push(sname);
+      if(!buf){ sheets[sname]=[]; continue; }
+      var doc=xmlText(buf), rowEls=doc.getElementsByTagName("row"), rows=[];
+      for(var ri=0;ri<rowEls.length;ri++){
+        var cells=rowEls[ri].getElementsByTagName("c"), row=[];
+        for(var ci=0;ci<cells.length;ci++){
+          var c=cells[ci], idx=colIndex(c.getAttribute("r")), t=c.getAttribute("t");
+          var vEl=c.getElementsByTagName("v")[0], val="";
+          if(t==="inlineStr"){
+            var its=c.getElementsByTagName("t"); val="";
+            for(var k=0;k<its.length;k++) val+=its[k].textContent;
+          }else if(vEl){
+            var raw=vEl.textContent;
+            if(t==="s") val=shared[parseInt(raw,10)]||"";
+            else if(t==="str"||t==="e") val=raw;
+            else if(t==="b") val=(raw==="1");
+            else { var nn=parseFloat(raw); val=isFinite(nn)?nn:raw; }
+          }
+          row[idx]=val;
+        }
+        for(var f=0;f<row.length;f++) if(row[f]===undefined) row[f]="";
+        rows.push(row);
+      }
+      sheets[sname]=rows;
+    }
+    return {names:names,sheets:sheets};
+  });
+}
+
+/* تصدير xlsx مدمج (لو SheetJS مش متاح أوفلاين) */
+var CRC_TABLE=null;
+function crc32(bytes){
+  if(!CRC_TABLE){
+    CRC_TABLE=[];
+    for(var n=0;n<256;n++){ var c=n; for(var k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); CRC_TABLE[n]=c>>>0; }
+  }
+  var crc=0xFFFFFFFF;
+  for(var i=0;i<bytes.length;i++) crc=CRC_TABLE[(crc^bytes[i])&0xFF]^(crc>>>8);
+  return (crc^0xFFFFFFFF)>>>0;
+}
+function zipStore(files){
+  var enc=new TextEncoder(), chunks=[], central=[], offset=0;
+  files.forEach(function(f){
+    var nameBytes=enc.encode(f.name), data=typeof f.data==="string"?enc.encode(f.data):f.data;
+    var crc=crc32(data);
+    var lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(8,0,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,data.length,true); lh.setUint32(22,data.length,true);
+    lh.setUint16(26,nameBytes.length,true);
+    chunks.push(new Uint8Array(lh.buffer),nameBytes,data);
+    var ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true);
+    ch.setUint32(16,crc,true); ch.setUint32(20,data.length,true); ch.setUint32(24,data.length,true);
+    ch.setUint16(28,nameBytes.length,true); ch.setUint32(42,offset,true);
+    central.push(new Uint8Array(ch.buffer),nameBytes);
+    offset+=30+nameBytes.length+data.length;
+  });
+  var cdSize=central.reduce(function(a,c){return a+c.length;},0);
+  var eo=new DataView(new ArrayBuffer(22));
+  eo.setUint32(0,0x06054b50,true);
+  eo.setUint16(8,files.length,true); eo.setUint16(10,files.length,true);
+  eo.setUint32(12,cdSize,true); eo.setUint32(16,offset,true);
+  return new Blob(chunks.concat(central,[new Uint8Array(eo.buffer)]),
+    {type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+function colLetter(i){ var s=""; i++; while(i>0){ var m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26);} return s; }
+function xmlEsc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function exportXlsxBuiltin(aoa, filename, widths, heights){
+  var colsXml=widths?("<cols>"+widths.map(function(w,i){
+    return '<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>';
+  }).join("")+"</cols>"):"";
+  var rowsXml=aoa.map(function(row,r){
+    /* صف رصاصي متوسط (C9C9C9) وصف أبيض بالتبادل، أول صف بيانات رصاصي */
+    var cells=row.map(function(v,c){
+      var ref=colLetter(c)+(r+1), style=r===0?2:(r%2===1?3:4);
+      if(typeof v==="number"&&isFinite(v)) return '<c r="'+ref+'" s="'+style+'"><v>'+v+"</v></c>";
+      /* الخانة الفاضية بتتكتب برضه عشان اللون والخط السفلي يغطوا الصف كله */
+      if(v==null||v==="") return '<c r="'+ref+'" s="'+style+'"/>';
+      return '<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+xmlEsc(v)+"</t></is></c>";
+    }).join("");
+    var ht=heights&&heights[r]?(' ht="'+heights[r]+'" customHeight="1"'):"";
+    return '<row r="'+(r+1)+'"'+ht+">"+cells+"</row>";
+  }).join("");
+  /* فلتر على الهيدر بيغطي كل الأعمدة وكل صفوف البيانات */
+  var lastCol=colLetter(Math.max(0,(aoa[0]?aoa[0].length:1)-1));
+  var filterXml='<autoFilter ref="A1:'+lastCol+Math.max(1,aoa.length)+'"/>';
+  var sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+colsXml+
+    '<sheetData>'+rowsXml+"</sheetData>"+filterXml+"</worksheet>";
+  var styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    /* خط الملف كله Segoe UI، والبولد (fontId=1) هو المستخدم في كل الخانات */
+    '<fonts count="2"><font><sz val="11"/><name val="Segoe UI"/></font>'+
+    '<font><b/><sz val="11"/><name val="Segoe UI"/></font></fonts>'+
+    '<fills count="4"><fill><patternFill patternType="none"/></fill>'+
+    '<fill><patternFill patternType="gray125"/></fill>'+
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFC9C9C9"/><bgColor rgb="FFC9C9C9"/></patternFill></fill>'+
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor rgb="FFFFFFFF"/></patternFill></fill></fills>'+
+    /* حدود واضحة من الأربع جهات: خطوط رأسية بين الأعمدة + الخط السفلي السميك بين الصفوف */
+    '<borders count="2"><border/>'+
+    '<border>'+
+    '<left style="medium"><color rgb="FF000000"/></left>'+
+    '<right style="medium"><color rgb="FF000000"/></right>'+
+    '<top style="medium"><color rgb="FF000000"/></top>'+
+    '<bottom style="medium"><color rgb="FF000000"/></bottom><diagonal/></border></borders>'+
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="1" fillId="0" borderId="0"/></cellStyleXfs>'+
+    '<cellXfs count="5">'+
+    /* كل الحروف بولد (fontId=1) في الملف كله: الهيدر والبيانات والبدايل */
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1">'+
+    '<alignment wrapText="1" vertical="top"/></xf>'+
+    /* 2: الهيدر — بولد + حدود واضحة حوالين كل خانة */
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1">'+
+    '<alignment wrapText="1" vertical="center"/></xf>'+
+    /* 3: صف رصاصي متوسط — بولد + خطوط رأسية بين الأعمدة وخط سفلي سميك يفصل كل صنف عن اللي بعده */
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">'+
+    '<alignment wrapText="1" vertical="top"/></xf>'+
+    /* 4: صف أبيض — بولد + نفس الحدود */
+    '<xf numFmtId="0" fontId="1" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">'+
+    '<alignment wrapText="1" vertical="top"/></xf>'+
+    "</cellXfs></styleSheet>";
+  var workbook='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '+
+    'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+    '<sheets><sheet name="PO Stock Matching" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  var rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+  var wbRels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+  var types='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+    '<Default Extension="xml" ContentType="application/xml"/>'+
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'+
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+  var blob=zipStore([
+    {name:"[Content_Types].xml",data:types},
+    {name:"_rels/.rels",data:rels},
+    {name:"xl/workbook.xml",data:workbook},
+    {name:"xl/_rels/workbook.xml.rels",data:wbRels},
+    {name:"xl/styles.xml",data:styles},
+    {name:"xl/worksheets/sheet1.xml",data:sheet}
+  ]);
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },800);
+}
+
+/* ---------------- مطابقة عناوين الأعمدة ---------------- */
+function mapHeaders(headers, specs){
+  var norm=headers.map(normHeader), used={}, out={};
+  specs.forEach(function(spec){
+    var idx=-1, i;
+    for(i=0;i<spec.exact.length&&idx===-1;i++){
+      for(var j=0;j<norm.length;j++){
+        if(!used[j]&&norm[j]===spec.exact[i]){ idx=j; break; }
+      }
+    }
+    if(idx===-1&&spec.contains){
+      for(i=0;i<spec.contains.length&&idx===-1;i++){
+        for(var k=0;k<norm.length;k++){
+          if(!used[k]&&norm[k]&&norm[k].indexOf(spec.contains[i])!==-1){ idx=k; break; }
+        }
+      }
+    }
+    if(idx!==-1){ out[spec.field]=idx; used[idx]=true; }
+  });
+  return out;
+}
+function findHeaderRow(rows, specs, required){
+  var best=null;
+  var limit=Math.min(rows.length,20);
+  for(var r=0;r<limit;r++){
+    var headers=(rows[r]||[]).map(function(v){return v==null?"":String(v);});
+    if(headers.every(function(h){return !h.trim();})) continue;
+    var map=mapHeaders(headers,specs);
+    var ok=required.every(function(f){return map[f]!==undefined;});
+    var score=Object.keys(map).length+(ok?100:0);
+    if(!best||score>best.score) best={row:r,headers:headers,map:map,score:score,ok:ok};
+    if(ok&&score>=100+specs.length-1) break;
+  }
+  return best&&best.ok?best:null;
+}
+function cellVal(row, idx){ return idx===undefined||row[idx]==null?"":row[idx]; }
+function formatDate(v){
+  if(v==null||v==="") return "";
+  if(v instanceof Date&&!isNaN(v)) return v.toISOString().slice(0,10);
+  if(typeof v==="number"&&v>20000&&v<80000){
+    var d=new Date(Math.round((v-25569)*86400*1000));
+    return d.toISOString().slice(0,10);
+  }
+  return String(v).trim();
+}
+
+/* ---------------- حالة الصفحة ---------------- */
+var FILE_DEFS=[
+  {key:"urgent", title:"Urgent sheet", desc:'Request list: <code>CODE</code> / <code>Product Code</code>, <code>ITEM</code> / <code>Product Name</code>, <code>QTY</code> — extra columns after QTY carry into Results.'},
+  {key:"po", title:"In-stock report", desc:'Incoming POs: <code>PO Code</code>, <code>Vendor Name</code>, <code>Product Name</code>, <code>Order Qty</code> (+ Bonus, Status if present).'},
+  {key:"stock", title:"Stock at date report", desc:'Current balance: <code>Product Code</code> and <code>Total On Hand</code> — quantities are summed by code.'},
+  {key:"monthly", title:"Monthly order sheet", desc:'<code>Item Code</code>, <code>Approved</code> column and <code>LINKED Code</code> if present.'},
+  {key:"active", title:"Active ingredient sheet", desc:"Group, item code, item name, active ingredient, type — alternatives come from the same group.", isNew:true}
+];
+
+var ui={selectedSheet:"",manualRows:[],edits:{},replacements:{},hiddenCols:[]};
+try{
+  var savedUI=localStorage.getItem("urgent-alt-ui-v1");
+  if(savedUI) ui=Object.assign(ui,JSON.parse(savedUI));
+  delete ui.demo;
+}catch(e){ saveError=true; }
+function saveUI(){
+  try{ localStorage.setItem("urgent-alt-ui-v1",JSON.stringify(ui)); }
+  catch(e){ saveError=true; setSaveLine(); }
+}
+
+var files={};       // key -> {name, buffer}
+var fileStatus={};  // key -> {ok, msg}
+var parsed=emptyParsed();
+var altCache=new Map();
+var view={search:"",chip:"all",sortKey:"",sortDir:1,filters:{}};
+var columns=[];     // أعمدة الجدول الحالية
+var enriched=[];    // الصفوف بعد الإثراء
+var displayed=[];   // بعد البحث/الفلاتر/الترتيب
+
+function emptyParsed(){
+  return {
+    urgentSheets:[],           // [{name, rows, extraCols}]
+    poByCode:new Map(), poByName:new Map(), poItems:[],
+    stockByCode:new Map(), stockByName:new Map(), stockItems:[], hasStock:false,
+    monthlyByCode:new Map(), monthlyLink:new Map(), monthlyLinkRev:new Map(), hasMonthly:false,
+    activeItems:[], activeByCode:new Map(), activeByName:new Map(), activeByGroup:new Map(), hasActive:false,
+    hasPO:false
+  };
+}
+function mapPush(map,key,val){
+  if(!key) return;
+  if(!map.has(key)) map.set(key,[]);
+  map.get(key).push(val);
+}
+function mapGetCode(map,code){
+  var k=codeKey(code);
+  if(map.has(k)) return map.get(k);
+  var n=normCode(code);
+  if(map.has(n)) return map.get(n);
+  return undefined;
+}
+
+/* ---------------- تحليل كل ملف ---------------- */
+function parseUrgent(wb){
+  var specs=[
+    {field:"code",exact:["code","productcode","itemcode","كودالصنف","الكود","كود"]},
+    {field:"item",exact:["item","productname","itemname","اسمالصنف","الصنف","الاسم"],contains:["productname","itemname"]},
+    {field:"qty",exact:["qty","orderqty","quantity","الكمية","كميةالطلب","كمية"],contains:["orderqty"]}
+  ];
+  var sheets=[];
+  wb.names.forEach(function(name){
+    var rows=wb.sheets[name]||[];
+    var head=findHeaderRow(rows,specs,["code","item"]);
+    if(!head) return;
+    var extraCols=[];
+    var startExtra=head.map.qty!==undefined?head.map.qty+1:Math.max(head.map.code,head.map.item)+1;
+    for(var c=startExtra;c<head.headers.length;c++){
+      var h=head.headers[c].trim();
+      if(h&&c!==head.map.code&&c!==head.map.item) extraCols.push({idx:c,label:h});
+    }
+    var out=[];
+    for(var r=head.row+1;r<rows.length;r++){
+      var row=rows[r]||[];
+      var code=String(cellVal(row,head.map.code)).trim();
+      var item=String(cellVal(row,head.map.item)).trim();
+      if(!code&&!item) continue;
+      if(!code&&normHeader(item)==="total") continue;
+      var extras={};
+      extraCols.forEach(function(ec){ extras[ec.label]=cellVal(row,ec.idx); });
+      out.push({id:name+"|"+r+"|"+code,code:code,item:item,
+        qty:head.map.qty!==undefined?num(cellVal(row,head.map.qty)):"",
+        extras:extras,manual:false});
+    }
+    if(out.length||sheets.length===0)
+      sheets.push({name:name,rows:out,extraCols:extraCols.map(function(e){return e.label;})});
+  });
+  if(!sheets.length) throw new Error("CODE and ITEM columns not found in this file.");
+  return sheets;
+}
+
+function bestSheet(wb,specs,required){
+  var best=null;
+  wb.names.forEach(function(name){
+    var rows=wb.sheets[name]||[];
+    var head=findHeaderRow(rows,specs,required);
+    if(!head) return;
+    var dataRows=rows.length-head.row-1;
+    if(!best||dataRows>best.dataRows) best={name:name,rows:rows,head:head,dataRows:dataRows};
+  });
+  return best;
+}
+
+function parsePO(wb,target){
+  var specs=[
+    {field:"productCode",exact:["productcode","itemcode","code","كودالصنف","الكود"]},
+    {field:"poCode",exact:["pocode","ponumber","po","purchaseorder","رقمالطلب"],contains:["pocode","ponumber"]},
+    {field:"vendor",exact:["vendorname","vendor","suppliername","supplier","المورد","اسمالمورد"],contains:["vendor","supplier"]},
+    {field:"productName",exact:["productname","itemname","item","اسمالصنف","الصنف"],contains:["productname","itemname"]},
+    {field:"orderQty",exact:["orderqty","orderedqty","qty","quantity","الكمية"],contains:["orderqty"]},
+    {field:"bonusQty",exact:["bonusqty","bonus","البونص","بونص"],contains:["bonus"]},
+    {field:"warehouse",exact:["warehouse","warehousename","المخزن","مخزن"],contains:["warehouse"]},
+    {field:"status",exact:["status","postatus","الحالة","حالة"],contains:["status"]},
+    {field:"receiveDate",exact:["receivedate","receivingdate","deliverydate","expecteddate","expecteddeliverydate","تاريخالاستلام"],contains:["receivedate","deliverydate"]}
+  ];
+  var best=bestSheet(wb,specs,["orderQty"]);
+  if(!best||(best.head.map.productCode===undefined&&best.head.map.productName===undefined))
+    throw new Error("PO columns not found (Product Name/Code and Order Qty).");
+  var m=best.head.map,count=0;
+  for(var r=best.head.row+1;r<best.rows.length;r++){
+    var row=best.rows[r]||[];
+    var pCode=String(cellVal(row,m.productCode)).trim();
+    var pName=String(cellVal(row,m.productName)).trim();
+    if(!pCode&&!pName) continue;
+    var entry={
+      poCode:String(cellVal(row,m.poCode)).trim(),
+      vendor:String(cellVal(row,m.vendor)).trim(),
+      warehouse:String(cellVal(row,m.warehouse)).trim(),
+      status:String(cellVal(row,m.status)).trim(),
+      productCode:pCode,productName:pName,
+      qty:num(cellVal(row,m.orderQty))+num(cellVal(row,m.bonusQty)),
+      receiveDate:formatDate(cellVal(row,m.receiveDate))
+    };
+    target.poItems.push(entry);
+    if(pCode) mapPush(target.poByCode,codeKey(pCode),entry);
+    if(pName) mapPush(target.poByName,normName(pName),entry);
+    count++;
+  }
+  target.hasPO=count>0;
+  return count;
+}
+
+function parseStock(wb,target){
+  var specs=[
+    {field:"code",exact:["productcode","itemcode","code","كودالصنف","الكود","كود"]},
+    {field:"name",exact:["productname","itemname","item","اسمالصنف","الصنف"],contains:["productname","itemname"]},
+    {field:"qty",exact:["totalonhand","onhand","totalqty","availableqty","stockqty","quantityonhand","onhandqty","الكميةالمتاحة","الرصيد","رصيد","qty","quantity","الكمية"],
+      contains:["totalonhand","onhand","available","stock"]}
+  ];
+  var best=bestSheet(wb,specs,["code","qty"]);
+  if(!best) throw new Error("Product Code and Total On Hand columns not found.");
+  var m=best.head.map,count=0;
+  for(var r=best.head.row+1;r<best.rows.length;r++){
+    var row=best.rows[r]||[];
+    var code=String(cellVal(row,m.code)).trim();
+    if(!code) continue;
+    var name=String(cellVal(row,m.name)).trim();
+    var qty=num(cellVal(row,m.qty));
+    var k=codeKey(code);
+    target.stockByCode.set(k,(target.stockByCode.get(k)||0)+qty);
+    if(name){
+      var nk=normName(name);
+      target.stockByName.set(nk,(target.stockByName.get(nk)||0)+qty);
+    }
+    target.stockItems.push({code:code,name:name,qty:qty});
+    count++;
+  }
+  target.hasStock=count>0;
+  return count;
+}
+
+function parseMonthly(wb,target){
+  var specs=[
+    {field:"code",exact:["itemcode","productcode","code","كودالصنف","الكود"]},
+    {field:"linked",exact:["linkedcode","linked","الكودالمرتبط"],contains:["linked"]},
+    {field:"approved",exact:["approvedqty","approvedquantity","approved","المعتمد","الكميةالمعتمدة"],contains:["approved"]}
+  ];
+  var best=bestSheet(wb,specs,["code","approved"]);
+  if(!best) throw new Error("Item Code and Approved columns not found.");
+  var m=best.head.map,count=0;
+  for(var r=best.head.row+1;r<best.rows.length;r++){
+    var row=best.rows[r]||[];
+    var code=String(cellVal(row,m.code)).trim();
+    if(!code) continue;
+    var k=codeKey(code);
+    target.monthlyByCode.set(k,(target.monthlyByCode.get(k)||0)+num(cellVal(row,m.approved)));
+    var linked=String(cellVal(row,m.linked)).trim();
+    if(linked){
+      target.monthlyLink.set(k,codeKey(linked));
+      mapPush(target.monthlyLinkRev,codeKey(linked),k);
+    }
+    count++;
+  }
+  target.hasMonthly=count>0;
+  return count;
+}
+
+function parseActive(wb,target){
+  var specs=[
+    {field:"group",exact:["الجروب","group","groupcode","المجموعة","جروب"]},
+    {field:"code",exact:["كودالصنف","code","itemcode","productcode","الكود"]},
+    {field:"name",exact:["اسمالصنف","name","itemname","productname","الصنف","الاسم"],contains:["itemname","productname"]},
+    {field:"active",exact:["المادةالفعالة","activeingredient","active","ingredient","المادة"],contains:["activeingredient","active"]},
+    {field:"type",exact:["النوع","type","form","الشكل"]},
+    {field:"qty",exact:["الكميةالمتاحة","availableqty","qty","quantity","الكمية"]},
+    {field:"unit",exact:["وحدةالقياس","unit","uom","الوحدة"]},
+    {field:"notes",exact:["ملاحظات","notes","note","ملحوظات"]}
+  ];
+  var best=bestSheet(wb,specs,["code","name"]);
+  if(!best||(best.head.map.group===undefined&&best.head.map.active===undefined))
+    throw new Error("Group / active ingredient, code and item name columns not found.");
+  var m=best.head.map,count=0;
+  for(var r=best.head.row+1;r<best.rows.length;r++){
+    var row=best.rows[r]||[];
+    var code=String(cellVal(row,m.code)).trim();
+    var name=String(cellVal(row,m.name)).trim();
+    if(!code&&!name) continue;
+    var entry={
+      group:String(cellVal(row,m.group)).trim(),
+      code:code,name:name,
+      active:String(cellVal(row,m.active)).trim(),
+      type:String(cellVal(row,m.type)).trim(),
+      qtyAvailable:m.qty!==undefined?num(cellVal(row,m.qty)):null,
+      unit:String(cellVal(row,m.unit)).trim(),
+      notes:String(cellVal(row,m.notes)).trim()
+    };
+    target.activeItems.push(entry);
+    if(code&&!target.activeByCode.has(codeKey(code))) target.activeByCode.set(codeKey(code),entry);
+    if(name&&!target.activeByName.has(normName(name))) target.activeByName.set(normName(name),entry);
+    if(entry.group) mapPush(target.activeByGroup,normCode(entry.group),entry);
+    count++;
+  }
+  target.hasActive=count>0;
+  return count;
+}
+
+function parseAll(){
+  var target=emptyParsed();
+  var jobs=[];
+  fileStatus={};
+  Object.keys(files).forEach(function(key){
+    jobs.push(readWorkbook(files[key].buffer,files[key].name).then(function(wb){
+      var msg="";
+      if(key==="urgent"){
+        target.urgentSheets=parseUrgent(wb);
+        var total=target.urgentSheets.reduce(function(a,s){return a+s.rows.length;},0);
+        msg=total+" items"+(target.urgentSheets.length>1?" in "+target.urgentSheets.length+" sheets":"");
+        if(!target.urgentSheets.some(function(s){return s.name===ui.selectedSheet;}))
+          ui.selectedSheet=target.urgentSheets[0]?target.urgentSheets[0].name:"";
+      }
+      else if(key==="po") msg=parsePO(wb,target)+" PO lines";
+      else if(key==="stock") msg=parseStock(wb,target)+" stock lines";
+      else if(key==="monthly") msg=parseMonthly(wb,target)+" monthly items";
+      else if(key==="active") msg=parseActive(wb,target)+" items in Active sheet";
+      fileStatus[key]={ok:true,msg:msg};
+    }).catch(function(err){
+      fileStatus[key]={ok:false,msg:err&&err.message?err.message:"Could not read this file."};
+    }));
+  });
+  return Promise.all(jobs).then(function(){
+    parsed=target;
+    altCache.clear();
+    renderAll();
+  });
+}
+
+/* ---------------- حساب البدايل ---------------- */
+function stockOf(code,name){
+  var v=mapGetCode(parsed.stockByCode,code);
+  if(v!==undefined) return v;
+  var nk=normName(name);
+  if(parsed.stockByName.has(nk)) return parsed.stockByName.get(nk);
+  return null;
+}
+function posOf(code,name){
+  var v=mapGetCode(parsed.poByCode,code);
+  if(v&&v.length) return v;
+  var nk=normName(name);
+  if(parsed.poByName.has(nk)) return parsed.poByName.get(nk);
+  return [];
+}
+function monthlyOf(code){
+  var k=codeKey(code);
+  if(parsed.monthlyByCode.has(k)) return parsed.monthlyByCode.get(k);
+  var linked=parsed.monthlyLink.get(k);
+  if(linked&&parsed.monthlyByCode.has(linked)) return parsed.monthlyByCode.get(linked);
+  var rev=parsed.monthlyLinkRev.get(k);
+  if(rev){
+    var sum=0,found=false;
+    rev.forEach(function(src){ if(parsed.monthlyByCode.has(src)){ sum+=parsed.monthlyByCode.get(src); found=true; } });
+    if(found) return sum;
+  }
+  return null;
+}
+function alternativesFor(code,name){
+  var cacheKey=codeKey(code)+"|"+normName(name);
+  if(altCache.has(cacheKey)) return altCache.get(cacheKey);
+  var result;
+  if(!parsed.hasActive){
+    result={status:"no-file",entry:null,withStock:[],withoutStock:[]};
+  }else{
+    var entry=mapGetCode(parsed.activeByCode,code)||parsed.activeByName.get(normName(name))||null;
+    if(!entry){
+      result={status:"not-found",entry:null,withStock:[],withoutStock:[]};
+    }else{
+      var groupItems=parsed.activeByGroup.get(normCode(entry.group))||[];
+      var useSheetQty=!parsed.hasStock;
+      var alts=[];
+      groupItems.forEach(function(other){
+        if(codeKey(other.code)===codeKey(entry.code)&&normName(other.name)===normName(entry.name)) return;
+        if(codeKey(other.code)===codeKey(entry.code)&&other.code) return;
+        /* نفس الجروب + نفس المادة الفعالة (لو مكتوبة) */
+        if(entry.active&&other.active&&normName(entry.active)!==normName(other.active)) return;
+        var stock=parsed.hasStock?stockOf(other.code,other.name):null;
+        var pos=posOf(other.code,other.name);
+        var poQty=pos.reduce(function(a,p){return a+p.qty;},0);
+        var sheetQty=useSheetQty?(other.qtyAvailable||0):null;
+        var balance=parsed.hasStock?(stock||0):(other.qtyAvailable||0);
+        var has=balance>0;
+        alts.push({entry:other,stock:stock,sheetQty:sheetQty,balance:balance,pos:pos,poQty:poQty,has:has});
+      });
+      var sorter=function(a,b){
+        var sa=a.balance||0, sb=b.balance||0;
+        if(sb!==sa) return sb-sa;
+        return b.poQty-a.poQty;
+      };
+      result={status:"found",entry:entry,
+        withStock:alts.filter(function(a){return a.has;}).sort(sorter),
+        withoutStock:[],
+        useSheetQty:useSheetQty};
+    }
+  }
+  altCache.set(cacheKey,result);
+  return result;
+}
+
+/* ---------------- بناء الصفوف والأعمدة ---------------- */
+function currentSheet(){
+  return parsed.urgentSheets.find(function(s){return s.name===ui.selectedSheet;})||parsed.urgentSheets[0]||null;
+}
+function buildEnriched(){
+  var sheet=currentSheet();
+  var base=sheet?sheet.rows.slice():[];
+  base=base.concat(ui.manualRows);
+  enriched=base.map(function(row){
+    var edit=ui.edits[row.id]||{};
+    var origCode=edit.code!==undefined?edit.code:row.code;
+    var origItem=edit.item!==undefined?edit.item:row.item;
+    var qty=edit.qty!==undefined?edit.qty:row.qty;
+    var extras=Object.assign({},row.extras||{},edit.extras||{});
+    var repl=ui.replacements[row.id]||null;
+    var effCode=repl?repl.code:origCode;
+    var effItem=repl?repl.item:origItem;
+    var alt=alternativesFor(origCode,origItem);
+    return {
+      id:row.id,manual:!!row.manual,
+      origCode:origCode,origItem:origItem,code:effCode,item:effItem,qty:qty,extras:extras,
+      replacement:repl,alt:alt,
+      stock:parsed.hasStock?stockOf(effCode,effItem):null,
+      pos:posOf(effCode,effItem),
+      monthly:monthlyOf(effCode)
+    };
+  });
+  var maxPO=Math.max(3,enriched.reduce(function(a,r){return Math.max(a,r.pos.length);},0));
+  var sheetExtra=sheet?sheet.extraCols:[];
+  columns=[
+    {key:"num",label:"#"},
+    {key:"code",label:"CODE",ltr:true},
+    {key:"item",label:"ITEM",ltr:true},
+    {key:"active",label:"ACTIVE INGREDIENT"},
+    {key:"qty",label:"QTY"}
+  ];
+  sheetExtra.forEach(function(label){ columns.push({key:"extra:"+label,label:label,extra:label}); });
+  if(parsed.hasStock) columns.push({key:"stock",label:"TOTAL ON HAND"});
+  columns.push({key:"alt",label:"ALTERNATIVES"});
+  for(var i=0;i<maxPO;i++){
+    columns.push({key:"po"+i,label:"PO "+(i+1),poIdx:i,poPart:"main"});
+    columns.push({key:"po"+i+"s",label:"PO "+(i+1)+" STATUS",poIdx:i,poPart:"status"});
+    columns.push({key:"po"+i+"q",label:"PO "+(i+1)+" QTY",poIdx:i,poPart:"qty"});
+  }
+  columns.push({key:"monthly",label:"MONTHLY APPROVED"});
+}
+function visibleColumns(){
+  return columns.filter(function(c){ return ui.hiddenCols.indexOf(c.key)===-1; });
+}
+function altSummaryText(r){
+  var list=(r.alt&&r.alt.withStock)||[];
+  return list.map(function(x){
+    return "("+x.entry.code+") "+x.entry.name+" ("+fmt(x.balance)+")";
+  }).join("\n");
+}
+function cellText(r,col,idx){
+  switch(col.key){
+    case "num": return String(idx+1);
+    case "code": return r.code||"";
+    case "item": return r.item;
+    case "active": return r.alt.entry?((r.alt.entry.active||"")+" "+(r.alt.entry.group||"")).trim():"";
+    case "qty": return r.qty===""?"":String(r.qty);
+    case "stock": return r.stock===null?"":String(r.stock);
+    case "alt": return altSummaryText(r);
+    case "monthly": return r.monthly===null?"":String(r.monthly);
+    default:
+      if(col.extra) { var v=r.extras[col.extra]; return v==null?"":String(v); }
+      if(col.poIdx!==undefined){
+        var po=r.pos[col.poIdx];
+        if(!po) return "";
+        if(col.poPart==="main") return [po.poCode,po.vendor,po.warehouse,po.receiveDate].filter(Boolean).join(" — ");
+        if(col.poPart==="status") return po.status||"";
+        return String(po.qty);
+      }
+      return "";
+  }
+}
+function statusPill(status){
+  if(!status) return '<span class="pill gray">—</span>';
+  var s=status.toLowerCase();
+  var cls="warn";
+  if(/receiv|deliver|complete|closed|done|وصل|مستلم/.test(s)) cls="good";
+  else if(/cancel|reject|ملغي|مرفوض/.test(s)) cls="bad";
+  else if(/transit|ship|pending|open|progress|جاري|قيد/.test(s)) cls="warn";
+  return '<span class="pill '+cls+'">'+esc(status)+"</span>";
+}
+function cellHTML(r,col,idx){
+  switch(col.key){
+    case "num":
+      return esc(idx+1)+(r.manual?' <button type="button" class="del-btn" data-del-manual="'+esc(r.id)+'" title="Remove manual item" aria-label="Remove">×</button>':"");
+    case "code": return esc(r.code);
+    case "item": {
+      var h=esc(r.item);
+      if(r.replacement){
+        h+='<span class="replaced-tag">Approved alternative</span>'+
+           '<span class="orig">Instead of: '+esc(r.origItem)+" ("+esc(r.origCode)+") "+
+           '<button type="button" class="undo-btn" data-undo="'+esc(r.id)+'">Undo</button></span>';
+      }
+      return h;
+    }
+    case "active":
+      if(r.alt.entry&&(r.alt.entry.active||r.alt.entry.group))
+        return esc(r.alt.entry.active||"—")+(r.alt.entry.group?'<span class="grp">'+esc(r.alt.entry.group)+"</span>":"");
+      return '<span class="alt-dash">—</span>';
+    case "qty": return r.qty===""?"—":esc(fmt(r.qty));
+    case "stock":
+      if(r.stock===null) return "—";
+      return '<span class="'+(r.stock>0?"stock-pos":"stock-zero")+'">'+esc(fmt(r.stock))+"</span>";
+    case "alt": {
+      var a=r.alt;
+      if(a.withStock&&a.withStock.length)
+        return '<button type="button" class="altbtn" data-alt="'+esc(r.id)+'" title="Alternatives">'+a.withStock.length+" ▾</button>";
+      return '<span class="alt-dash">—</span>';
+    }
+    case "monthly": return r.monthly===null?"—":esc(fmt(r.monthly));
+    default:
+      if(col.extra){ var v=r.extras[col.extra]; return esc(v==null?"":v); }
+      if(col.poIdx!==undefined){
+        var po=r.pos[col.poIdx];
+        if(!po) return "";
+        if(col.poPart==="main"){
+          var h2="<b>"+esc(po.poCode||"PO")+"</b>";
+          if(po.vendor) h2+='<span class="vendor">'+esc(po.vendor)+"</span>";
+          var meta=[po.warehouse,po.receiveDate].filter(Boolean).join(" • ");
+          if(meta) h2+='<span class="meta">'+esc(meta)+"</span>";
+          return h2;
+        }
+        if(col.poPart==="status") return statusPill(po.status);
+        return "<b>"+esc(fmt(po.qty))+"</b>";
+      }
+      return "";
+  }
+}
+function editableField(col){
+  if(col.key==="code") return "code";
+  if(col.key==="item") return "item";
+  if(col.key==="qty") return "qty";
+  if(col.extra) return "extra:"+col.extra;
+  return null;
+}
+
+/* ---------------- فلترة وترتيب ---------------- */
+function applyView(){
+  var rows=enriched.slice();
+  if(view.chip==="with-alt") rows=rows.filter(function(r){return r.alt.withStock&&r.alt.withStock.length;});
+  else if(view.chip==="no-alt") rows=rows.filter(function(r){return !(r.alt.withStock&&r.alt.withStock.length);});
+  else if(view.chip==="not-found") rows=rows.filter(function(r){return r.alt.status==="not-found";});
+  else if(view.chip==="no-stock") rows=rows.filter(function(r){return r.stock!==null&&r.stock<=0;});
+  else if(view.chip==="replaced") rows=rows.filter(function(r){return !!r.replacement;});
+
+  if(view.search){
+    rows=rows.filter(function(r){
+      return wildMatch(view.search,r.code+" "+r.item+" "+r.origCode+" "+r.origItem+" "+
+        (r.alt.entry?r.alt.entry.active+" "+r.alt.entry.group:""));
+    });
+  }
+  var activeFilters=Object.keys(view.filters).filter(function(k){return view.filters[k];});
+  if(activeFilters.length){
+    rows=rows.filter(function(r){
+      return activeFilters.every(function(k){
+        var col=columns.find(function(c){return c.key===k;});
+        if(!col) return true;
+        return wildMatch(view.filters[k],cellText(r,col,0));
+      });
+    });
+  }
+  if(view.sortKey){
+    var scol=columns.find(function(c){return c.key===view.sortKey;});
+    if(scol){
+      rows.sort(function(a,b){
+        var ta=cellText(a,scol,0), tb=cellText(b,scol,0);
+        var na=parseFloat(ta), nb=parseFloat(tb);
+        var cmp;
+        if(ta!==""&&tb!==""&&isFinite(na)&&isFinite(nb)&&/^-?[\d.,]+$/.test(ta.trim())&&/^-?[\d.,]+$/.test(tb.trim()))
+          cmp=na-nb;
+        else cmp=ta.localeCompare(tb,"ar",{numeric:true});
+        return cmp*view.sortDir;
+      });
+    }
+  }
+  displayed=rows;
+}
+
+/* ---------------- رسم الواجهة ---------------- */
+function renderUploads(){
+  $("uploads").innerHTML=FILE_DEFS.map(function(def){
+    var f=files[def.key], st=fileStatus[def.key];
+    var field, err="";
+    if(f){
+      var tip=st?(st.ok?st.msg:st.msg):"Reading…";
+      field='<label class="choose" for="file-'+def.key+'">Choose File</label>'+
+        '<span class="up-name" title="'+esc(f.name+" — "+tip)+'">● '+esc(f.name)+"</span>"+
+        '<button type="button" class="removefile" data-remove="'+def.key+'" title="Remove file" aria-label="Remove '+esc(def.title)+'">×</button>';
+      if(st&&!st.ok) err='<div class="up-err">'+esc(st.msg)+"</div>";
+    }else{
+      field='<label class="choose" for="file-'+def.key+'">Choose File</label>'+
+        '<span class="up-none">No file chosen</span>';
+    }
+    return '<div class="card'+(def.isNew?" new":"")+'" data-card="'+def.key+'">'+
+      '<div class="up-label" title="'+esc(def.title)+'">'+esc(def.title)+"</div>"+
+      '<div class="up-field">'+field+"</div>"+err+
+      '<input type="file" id="file-'+def.key+'" data-file="'+def.key+'" accept=".xlsx,.xls,.csv"></div>';
+  }).join("");
+  FILE_DEFS.forEach(function(def){
+    var input=$("file-"+def.key);
+    input.addEventListener("change",function(){
+      if(input.files&&input.files[0]) handleFile(def.key,input.files[0]);
+    });
+    var card=document.querySelector('[data-card="'+def.key+'"]');
+    ["dragenter","dragover"].forEach(function(ev){
+      card.addEventListener(ev,function(e){ e.preventDefault(); card.classList.add("drag"); });
+    });
+    ["dragleave","drop"].forEach(function(ev){
+      card.addEventListener(ev,function(e){ e.preventDefault(); card.classList.remove("drag"); });
+    });
+    card.addEventListener("drop",function(e){
+      var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+      if(f) handleFile(def.key,f);
+    });
+  });
+  document.querySelectorAll("[data-remove]").forEach(function(btn){
+    btn.addEventListener("click",function(){ removeFile(btn.getAttribute("data-remove")); });
+  });
+}
+function renderStats(){
+  var withAlt=enriched.filter(function(r){return r.alt.withStock&&r.alt.withStock.length;}).length;
+  $("summary").textContent=enriched.length?"Items: "+enriched.length+" · "+withAlt+" with alternatives":"Items:";
+  var added=ui.manualRows.length;
+  var rb=$("removeAddedBtn");
+  rb.textContent=added?"Remove added ("+added+")":"Remove added";
+  rb.disabled=!added;
+}
+function renderTabs(){
+  var box=$("sheetTabs");
+  if(parsed.urgentSheets.length>1){
+    box.style.display="flex";
+    box.innerHTML='<span class="lbl">Urgent sheets:</span>'+parsed.urgentSheets.map(function(s){
+      return '<button type="button" class="tab" data-sheet="'+esc(s.name)+'" aria-pressed="'+(s.name===ui.selectedSheet)+'">'+
+        esc(s.name)+" ("+s.rows.length+")</button>";
+    }).join("");
+    box.querySelectorAll("[data-sheet]").forEach(function(btn){
+      btn.addEventListener("click",function(){
+        ui.selectedSheet=btn.getAttribute("data-sheet"); saveUI(); renderAll();
+      });
+    });
+  }else{
+    box.style.display="none"; box.innerHTML="";
+  }
+}
+function renderChips(){
+  var counts={
+    all:enriched.length,
+    "with-alt":enriched.filter(function(r){return r.alt.withStock&&r.alt.withStock.length;}).length,
+    "no-alt":enriched.filter(function(r){return !(r.alt.withStock&&r.alt.withStock.length);}).length,
+    "not-found":enriched.filter(function(r){return r.alt.status==="not-found";}).length,
+    "no-stock":enriched.filter(function(r){return r.stock!==null&&r.stock<=0;}).length,
+    replaced:enriched.filter(function(r){return !!r.replacement;}).length
+  };
+  var defs=[["all","All"],["with-alt","With alternatives"],["no-alt","No alternatives"],
+    ["no-stock","Zero on hand"],["replaced","Approved alternatives"]];
+  $("chips").innerHTML=defs.map(function(d){
+    return '<button type="button" class="chip" data-chip="'+d[0]+'" aria-pressed="'+(view.chip===d[0])+'">'+
+      d[1]+' <span class="cnt">('+counts[d[0]]+")</span></button>";
+  }).join("");
+  $("chips").querySelectorAll("[data-chip]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      view.chip=btn.getAttribute("data-chip"); renderChips(); renderBody();
+    });
+  });
+}
+function renderColOpts(){
+  $("colOpts").innerHTML=columns.map(function(c){
+    var vis=ui.hiddenCols.indexOf(c.key)===-1;
+    return '<button type="button" class="colopt" data-colopt="'+esc(c.key)+'" aria-pressed="'+vis+'">'+esc(c.label)+"</button>";
+  }).join("");
+  $("colOpts").querySelectorAll("[data-colopt]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var key=btn.getAttribute("data-colopt");
+      var i=ui.hiddenCols.indexOf(key);
+      if(i===-1) ui.hiddenCols.push(key); else ui.hiddenCols.splice(i,1);
+      saveUI(); renderColOpts(); renderTable();
+    });
+  });
+}
+function renderTable(){
+  var vis=visibleColumns();
+  var head1="<tr>"+vis.map(function(c){
+    var arrow=view.sortKey===c.key?(view.sortDir===1?" ▲":" ▼"):"";
+    return '<th class="'+(c.ltr?"ltr":"")+'"><button type="button" class="th-btn" data-sort="'+esc(c.key)+'" title="Sort">'+
+      esc(c.label)+'<span class="arr">'+arrow+"</span></button></th>";
+  }).join("")+"</tr>";
+  var head2='<tr class="filterrow">'+vis.map(function(c){
+    return '<th><input type="search" data-filter="'+esc(c.key)+'" placeholder="Filter…" value="'+esc(view.filters[c.key]||"")+'" aria-label="Filter '+esc(c.label)+'"></th>';
+  }).join("")+"</tr>";
+  $("thead").innerHTML=head1+head2;
+  $("thead").querySelectorAll("[data-sort]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var key=btn.getAttribute("data-sort");
+      if(view.sortKey===key) view.sortDir*=-1;
+      else{ view.sortKey=key; view.sortDir=1; }
+      renderTable();
+    });
+  });
+  var debounce=null;
+  $("thead").querySelectorAll("[data-filter]").forEach(function(inp){
+    inp.addEventListener("input",function(){
+      view.filters[inp.getAttribute("data-filter")]=inp.value;
+      clearTimeout(debounce); debounce=setTimeout(renderBody,160);
+    });
+  });
+  renderBody();
+}
+function renderBody(){
+  applyView();
+  var vis=visibleColumns();
+  var empty=$("emptyState");
+  if(!enriched.length){
+    $("tbody").innerHTML="";
+    $("resultTable").style.display="none";
+    empty.style.display="block";
+    empty.innerHTML="<p>Upload the urgent sheet to see the results here.</p>";
+    $("showing").textContent="";
+    return;
+  }
+  $("resultTable").style.display="";
+  if(!displayed.length){
+    $("tbody").innerHTML="";
+    empty.style.display="block";
+    empty.innerHTML='<div class="big">No matching results</div><p>Try changing the search or filters.</p>';
+  }else{
+    empty.style.display="none";
+    $("tbody").innerHTML=displayed.map(function(r,idx){
+      return "<tr>"+vis.map(function(c){
+        var cls=c.key==="num"?"num":c.key==="code"?"code ltr":c.key==="item"?"item ltr":
+          c.key==="active"?"active-cell":c.key==="qty"?"qty":c.key==="stock"?"stock":
+          c.key==="monthly"?"monthly":(c.poIdx!==undefined?"po ltr":"");
+        var ed=editableField(c);
+        return '<td class="'+cls+'"'+(ed?' data-edit="'+esc(ed)+'" data-row="'+esc(r.id)+'" title="Double-click to edit"':"")+">"+
+          cellHTML(r,c,idx)+"</td>";
+      }).join("")+"</tr>";
+    }).join("");
+  }
+  $("showing").textContent="Showing "+displayed.length+" of "+enriched.length+" items";
+  bindBodyEvents();
+}
+function bindBodyEvents(){
+  document.querySelectorAll("[data-alt]").forEach(function(btn){
+    btn.addEventListener("click",function(){ openAltModal(btn.getAttribute("data-alt")); });
+  });
+  document.querySelectorAll("[data-undo]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      delete ui.replacements[btn.getAttribute("data-undo")];
+      saveUI(); renderAll(); toast("Alternative removed — original item restored.");
+    });
+  });
+  document.querySelectorAll("[data-del-manual]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var id=btn.getAttribute("data-del-manual");
+      ui.manualRows=ui.manualRows.filter(function(r){return r.id!==id;});
+      delete ui.edits[id]; delete ui.replacements[id];
+      saveUI(); renderAll();
+    });
+  });
+  document.querySelectorAll("td[data-edit]").forEach(function(td){
+    td.addEventListener("dblclick",function(){ startEdit(td); });
+  });
+}
+function startEdit(td){
+  if(td.getAttribute("contenteditable")==="true") return;
+  var rowId=td.getAttribute("data-row"), field=td.getAttribute("data-edit");
+  var row=enriched.find(function(r){return r.id===rowId;});
+  if(!row) return;
+  var current=field==="code"?row.origCode:field==="item"?row.origItem:field==="qty"?row.qty:
+    (row.extras[field.slice(6)]==null?"":row.extras[field.slice(6)]);
+  td.setAttribute("contenteditable","true");
+  td.textContent=current;
+  td.focus();
+  document.execCommand&&document.execCommand("selectAll",false,null);
+  function finish(save){
+    td.removeAttribute("contenteditable");
+    if(save){
+      var val=td.textContent.trim();
+      if(!ui.edits[rowId]) ui.edits[rowId]={};
+      if(field==="qty") ui.edits[rowId].qty=val===""?"":num(val);
+      else if(field.indexOf("extra:")===0){
+        if(!ui.edits[rowId].extras) ui.edits[rowId].extras={};
+        ui.edits[rowId].extras[field.slice(6)]=val;
+      }else ui.edits[rowId][field]=val;
+      saveUI();
+    }
+    renderAll();
+  }
+  td.addEventListener("blur",function(){ finish(true); },{once:true});
+  td.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){ e.preventDefault(); td.blur(); }
+    else if(e.key==="Escape"){ td.removeEventListener("blur",function(){}); finish(false); }
+  });
+}
+function renderAll(){
+  buildEnriched();
+  renderUploads(); renderStats(); renderTabs(); renderChips(); renderColOpts(); renderTable();
+  setSaveLine();
+}
+
+/* ---------------- نافذة البدايل ---------------- */
+function altCardHTML(x,rowId,adoptedCode){
+  var e=x.entry;
+  var nums='<span class="pill good">('+esc(fmt(x.balance))+")</span>";
+  if(x.poQty>0){
+    var statuses=[...new Set(x.pos.map(function(p){return p.status;}).filter(Boolean))].join(", ");
+    var vendors=[...new Set(x.pos.map(function(p){return p.vendor;}).filter(Boolean))].join(", ");
+    nums+='<span class="pill warn">PO: '+esc(fmt(x.poQty))+(statuses?" — "+esc(statuses):"")+(vendors?" — "+esc(vendors):"")+"</span>";
+  }
+  var isAdopted=adoptedCode&&codeKey(adoptedCode)===codeKey(e.code);
+  return '<div class="alt-card">'+
+    '<div class="info"><span class="nm">('+esc(e.code)+") "+esc(e.name)+"</span>"+
+    '<div class="meta">'+
+    (e.active?esc(e.active):"")+
+    (e.type?(e.active?" • ":"")+esc(e.type):"")+
+    (e.unit?" • "+esc(e.unit):"")+"</div>"+
+    '<div class="nums">'+nums+"</div></div>"+
+    '<button type="button" class="adopt" data-adopt="'+esc(rowId)+'" data-code="'+esc(e.code)+'" data-item="'+esc(e.name)+'" '+(isAdopted?"disabled":"")+">"+
+    (isAdopted?"Approved":"Approve")+"</button></div>";
+}
+function openAltModal(rowId){
+  var r=enriched.find(function(x){return x.id===rowId;});
+  if(!r) return;
+  var a=r.alt, html="";
+  html+='<button type="button" class="close" id="modalClose" aria-label="Close">×</button>';
+  html+="<h2>Alternatives</h2>";
+  html+='<div class="alt-head"><span class="nm">'+esc(r.origItem)+'</span> ('+esc(r.origCode)+")";
+  if(a.entry&&(a.entry.active||a.entry.group)){
+    html+="<br>"+esc(a.entry.active||"")+(a.entry.group?' <span class="pill gray">'+esc(a.entry.group)+"</span>":"")+
+      (a.entry.type?" • "+esc(a.entry.type):"");
+  }
+  if(r.replacement){
+    html+='<br><b>Approved:</b> <span class="nm">'+esc(r.replacement.item)+"</span> ("+esc(r.replacement.code)+") "+
+      '<button type="button" class="undo-btn" id="modalUndo">Undo</button>';
+  }
+  html+="</div>";
+  html+=a.withStock.map(function(x){return altCardHTML(x,rowId,r.replacement?r.replacement.code:null);}).join("");
+  $("sheetBox").innerHTML=html;
+  $("overlay").classList.add("open");
+  $("modalClose").addEventListener("click",closeModal);
+  var undo=$("modalUndo");
+  if(undo) undo.addEventListener("click",function(){
+    delete ui.replacements[rowId]; saveUI(); closeModal(); renderAll();
+    toast("Alternative removed — original item restored.");
+  });
+  $("sheetBox").querySelectorAll("[data-adopt]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      ui.replacements[rowId]={code:btn.getAttribute("data-code"),item:btn.getAttribute("data-item")};
+      saveUI(); closeModal(); renderAll();
+      toast("Alternative approved and now replaces the requested item.");
+    });
+  });
+}
+function closeModal(){ $("overlay").classList.remove("open"); }
+$("overlay").addEventListener("click",function(e){ if(e.target===$("overlay")) closeModal(); });
+document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeModal(); });
+
+/* ---------------- رفع / إزالة / مسح ---------------- */
+function handleFile(key,file){
+  file.arrayBuffer().then(function(buffer){
+    files[key]={name:file.name,buffer:buffer};
+    return idbOp("readwrite",function(store){ return store.put({name:file.name,buffer:buffer},key); })
+      .catch(function(){ saveError=true; setSaveLine(); });
+  }).then(function(){
+    return parseAll();
+  }).then(function(){
+    var st=fileStatus[key];
+    if(st&&st.ok) toast("File uploaded — results updated: "+st.msg);
+    else if(st) toast(st.msg);
+  }).catch(function(err){
+    toast("Could not read the file: "+(err&&err.message?err.message:""));
+  });
+}
+function removeFile(key){
+  delete files[key];
+  idbOp("readwrite",function(store){ return store.delete(key); }).catch(function(){});
+  parseAll();
+}
+function removeAdded(){
+  if(!ui.manualRows.length){ toast("No added items to remove."); return; }
+  var n=ui.manualRows.length;
+  ui.manualRows.forEach(function(r){ delete ui.edits[r.id]; delete ui.replacements[r.id]; });
+  ui.manualRows=[];
+  saveUI(); renderAll();
+  toast("Removed "+n+" added item"+(n===1?"":"s")+" — urgent sheet items kept.");
+}
+$("removeAddedBtn").addEventListener("click",removeAdded);
+$("resetEditsBtn").addEventListener("click",function(){
+  if(!Object.keys(ui.edits).length&&!Object.keys(ui.replacements).length){
+    toast("No edits to reset."); return;
+  }
+  ui.edits={}; ui.replacements={};
+  saveUI(); renderAll();
+  toast("Edits reset — original sheet values restored.");
+});
+$("addLineBtn").addEventListener("click",function(){
+  if(acIndex>=0&&acItems[acIndex]) pickManual(acItems[acIndex]);
+  else if(acItems.length===1) pickManual(acItems[0]);
+  else if($("manualSearch").value.trim()) pickManual({code:"",name:$("manualSearch").value.trim()});
+  else { toast("Type an item name or code first."); $("manualSearch").focus(); }
+});
+$("colsBtn").addEventListener("click",function(){
+  $("colPanel").classList.toggle("open");
+});
+$("globalSearch").addEventListener("input",function(e){
+  view.search=e.target.value; renderBody();
+});
+
+/* ---------------- إضافة يدوية مع بحث ---------------- */
+function searchIndex(){
+  var seen={}, out=[];
+  function add(code,name,source){
+    if(!code&&!name) return;
+    var k=codeKey(code)+"|"+normName(name);
+    if(seen[k]) return; seen[k]=true;
+    out.push({code:code||"",name:name||"",source:source});
+  }
+  parsed.activeItems.forEach(function(e){ add(e.code,e.name,"Active sheet"+(e.active?" • "+e.active:"")); });
+  parsed.stockItems.forEach(function(e){ add(e.code,e.name,"Stock"); });
+  parsed.poItems.forEach(function(e){ add(e.productCode,e.productName,"PO"); });
+  enriched.forEach(function(r){ add(r.origCode,r.origItem,"Urgent"); });
+  return out;
+}
+var acItems=[], acIndex=-1;
+function closeAC(){ $("acList").classList.remove("open"); acItems=[]; acIndex=-1; }
+function renderAC(){
+  var q=$("manualSearch").value.trim();
+  var box=$("acList");
+  if(!q){ closeAC(); return; }
+  var idx=searchIndex();
+  var matches=idx.filter(function(it){ return wildMatch(q,it.code+" "+it.name); });
+  acItems=matches.slice(0,30);
+  if(!matches.length){
+    box.innerHTML='<div class="ac-empty">No matching item — upload the Active or Stock sheet so search can find items, or press Enter to add it as typed.</div>';
+    box.classList.add("open"); acIndex=-1; return;
+  }
+  box.innerHTML=acItems.map(function(it,i){
+    return '<div class="ac-item'+(i===acIndex?" active":"")+'" data-ac="'+i+'" role="option">'+
+      '<span class="nm">'+esc(it.name||it.code)+"</span>"+
+      '<span class="meta">'+esc(it.code)+(it.source?" • "+esc(it.source):"")+"</span></div>";
+  }).join("")+(matches.length>30?'<div class="ac-empty">Showing first 30 of '+matches.length+" results — keep typing to narrow down.</div>":"");
+  box.classList.add("open");
+  box.querySelectorAll("[data-ac]").forEach(function(el){
+    el.addEventListener("mousedown",function(e){
+      e.preventDefault();
+      pickManual(acItems[Number(el.getAttribute("data-ac"))]);
+    });
+  });
+}
+function pickManual(it){
+  if(!it) return;
+  var qty=num($("manualQty").value)||1;
+  var dup=ui.manualRows.some(function(r){return codeKey(r.code)===codeKey(it.code)&&normName(r.item)===normName(it.name);});
+  if(dup){ toast("This item was already added manually."); }
+  else{
+    ui.manualRows.push({id:"manual-"+Date.now()+"-"+Math.random().toString(36).slice(2,7),
+      code:it.code,item:it.name,qty:qty,extras:{},manual:true});
+    saveUI(); renderAll();
+    toast("Item added to results.");
+  }
+  $("manualSearch").value=""; closeAC(); $("manualSearch").focus();
+}
+$("manualSearch").addEventListener("input",function(){ acIndex=-1; renderAC(); });
+$("manualSearch").addEventListener("keydown",function(e){
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+    e.preventDefault();
+    if(!acItems.length) renderAC();
+    if(!acItems.length) return;
+    acIndex=e.key==="ArrowDown"?Math.min(acIndex+1,acItems.length-1):Math.max(acIndex-1,0);
+    renderAC();
+    var activeEl=$("acList").querySelector(".ac-item.active");
+    if(activeEl) activeEl.scrollIntoView({block:"nearest"});
+  }else if(e.key==="Enter"){
+    e.preventDefault();
+    if(acIndex>=0&&acItems[acIndex]) pickManual(acItems[acIndex]);
+    else if(acItems.length===1) pickManual(acItems[0]);
+    else if($("manualSearch").value.trim()){
+      pickManual({code:"",name:$("manualSearch").value.trim()});
+    }
+  }else if(e.key==="Escape"){ closeAC(); }
+});
+$("manualSearch").addEventListener("blur",function(){ setTimeout(closeAC,150); });
+
+/* ---------------- تصدير Excel ---------------- */
+$("exportBtn").addEventListener("click",function(){
+  if(!enriched.length){ toast("Upload the Urgent sheet first so there are results to export."); return; }
+  var vis=visibleColumns();
+  var aoa=[vis.map(function(c){return c.label;})];
+  displayed.forEach(function(r,idx){
+    aoa.push(vis.map(function(c){
+      var t=cellText(r,c,idx);
+      if(["qty","stock","monthly"].indexOf(c.key)!==-1||(c.poPart==="qty")){
+        var n=parseFloat(t); return t!==""&&isFinite(n)?n:t;
+      }
+      return t;
+    }));
+  });
+  var widths=vis.map(function(c){
+    return c.key==="item"?42:c.key==="alt"?48:c.key==="active"?26:c.poPart==="main"?30:c.key==="num"?6:16;
+  });
+  var heights=aoa.map(function(row,r){
+    if(r===0) return 28;
+    var lines=1;
+    row.forEach(function(v){
+      if(typeof v==="string") lines=Math.max(lines,v.split("\n").length);
+    });
+    return Math.max(15,lines*15);
+  });
+  var filename="PO_Stock_Matching_Report.xlsx";
+  try{
+    exportXlsxBuiltin(aoa,filename,widths,heights);
+    toast("Downloaded "+filename+" ("+displayed.length+" rows).");
+  }catch(err){
+    toast("Export failed: "+(err&&err.message?err.message:""));
+  }
+});
+
+/* ---------------- البداية: استرجاع المحفوظ ---------------- */
+/* ---------------- ربط مع الداشبورد: الثيم والألوان والبحث ---------------- */
+var _pk=[];
+function applyPal(o){
+  var r=document.documentElement.style;
+  _pk.forEach(function(k){ r.removeProperty(k); });
+  _pk=Object.keys(o||{});
+  _pk.forEach(function(k){ r.setProperty(k,o[k]); });
+}
+window.addEventListener("message",function(e){
+  var d=e.data||{};
+  if(d.theme) document.documentElement.setAttribute("data-theme",d.theme==="dark"?"dark":"light");
+  if(d.pal!==undefined) applyPal(d.pal);
+  if(d.search!==undefined){
+    var v=String(d.search==null?"":d.search);
+    $("globalSearch").value=v; view.search=v; renderBody();
+  }
+});
+(function init(){
+  renderAll();
+  var keys=FILE_DEFS.map(function(d){return d.key;});
+  Promise.all(keys.map(function(key){
+    return idbOp("readonly",function(store){ return store.get(key); })
+      .then(function(rec){ if(rec&&rec.buffer) files[key]={name:rec.name,buffer:rec.buffer}; })
+      .catch(function(){ saveError=true; });
+  })).then(function(){
+    if(Object.keys(files).length){
+      return parseAll();
+    }
+    setSaveLine();
+  }).catch(function(){ setSaveLine(); });
+})();
+try{ parent.postMessage({smartReady:true},"*"); }catch(e){}
+<\/script>
+</body></html>
 </script>
 <script type="text/plain" id="toolsSrc">
 <!DOCTYPE html>
