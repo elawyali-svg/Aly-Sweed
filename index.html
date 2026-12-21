@@ -258,6 +258,7 @@ body.dark .sw-sv.zero b{color:#F0766C}
 </main>
 
 <div class="overlay" id="ov"><div class="modal" role="dialog" aria-labelledby="ovh"><h2 id="ovh">Login data</h2><p class="sub">Used to open the SQL reports and DotCare.</p><label for="ui">User name</label><input id="ui" autocomplete="username"><label for="pi">Password</label><input type="password" id="pi" autocomplete="current-password"><div class="ma"><button class="c" onclick="closeSettings()">Cancel</button><button onclick="saveSettings()">Save</button></div></div></div>
+<div class="overlay" id="gsov" onclick="if(event.target===this)closeGS()"><div class="modal" role="dialog" aria-labelledby="gsh"><h2 id="gsh">Google Sheet</h2><p class="sub">Enter your Gmail to open the sheet.</p><label for="gsi">Gmail</label><input id="gsi" type="email" inputmode="email" autocomplete="email" placeholder="name@gmail.com"><div id="gse" role="alert" style="min-height:18px;margin-top:8px;color:#D6453D;font-size:12.5px;font-weight:600"></div><div class="ma"><button class="c" onclick="closeGS()">Cancel</button><button onclick="submitGS()">Open</button></div></div></div>
 <div class="overlay" id="sqlov" onclick="if(event.target===this)this.classList.remove('show')"><div class="modal" role="dialog" aria-labelledby="sqlh"><h2 id="sqlh">SQL report</h2><p class="sub">Search the stock report by item code or by item name.</p><div class="ma center"><button onclick="openSQLVariant('code')">By code</button><button onclick="openSQLVariant('name')">By name</button></div></div></div>
 
 <div id="sw" class="sw" role="dialog" aria-label="Drug Substitutes" hidden>
@@ -318,7 +319,7 @@ const NAV=[
  {h:'Work tools',l:[['Urgent Request',"go('s3')",I.bolt,'s3'],['Smart Alternatives',"go('s7')",I.alt,'s7'],['Name Matcher',"go('s4')",I.find,'s4'],['Monthly Order',"go('s5')",I.cal,'s5'],['Stock Report Cleaner',"go('s1')",I.grid,'s1'],['In-Stock Report Converter',"go('s2')",I.conv,'s2'],['STOCK TOTAL TRANSFERS OUT',"go('s6')",I.out,'s6'],['Drug Substitutes',"SUBS.toggle()",I.subs,'sw']]},
  {h:'ASH',l:[['SQL - Item Stock At All Stores',"openSQLVariant('menu')",I.db]]},
  {h:'CHQ',l:[['SQL - Item Stock At All Stores',"openSQL('chq')",I.db]]},
- {h:'Links',l:[['DrugEye',"openLink(DRUGEYE)",I.pill],['ASH Sheet',"openLink(ASH_SHEET)",I.sheet],['DotCare',"openDotcare()",I.ext]]},
+ {h:'Links',l:[['DrugEye',"openLink(DRUGEYE)",I.pill],['ASH Sheet',"openLink(ASH_SHEET)",I.sheet],['Google Sheet',"openGSheet()",I.sheet],['DotCare',"openDotcare()",I.ext]]},
  {h:'Setup',l:[['Login settings',"openSettings()",I.sliders],['Delete all data',"toolFn('clearAll')",I.trash]]}
 ];
 const HOME_ROWS=[
@@ -344,6 +345,13 @@ function openSQL(s){openAt(SQL_HOSTS[s])}
 function openSQLVariant(t){$('sqlov').classList.remove('show');if(t==='menu'){closeAll();$('sqlov').classList.add('show');return}closeAll();openAt(t==='name'?SQL_NAME:SQL_HOSTS.ash)}
 function openDotcare(){openAt(DOTCARE)}
 function openLink(u){window.open(u,"_blank")}
+/* Google Sheet: ask for the Gmail first, open the sheet only for the allowed account (no password) */
+const GS_URL="https://docs.google.com/spreadsheets/d/1J08bi0-F1sLDqPqzPxEqdA0ECJ92VyZpyeHwWChqTW0/edit";
+const GS_OK="elawyali@gmail.com";
+function openGSheet(){closeAll();$('gse').textContent='';$('gsi').value='';$('gsov').classList.add('show');setTimeout(()=>$('gsi').focus(),50)}
+function closeGS(){$('gsov').classList.remove('show')}
+function submitGS(){const v=$('gsi').value.trim().toLowerCase();if(!v){$('gse').textContent='Enter your Gmail first.';return}if(v!==GS_OK){$('gse').textContent='This Gmail is not allowed to open the sheet.';return}closeGS();window.open(GS_URL,'_blank','noopener')}
+$('gsi').addEventListener('keydown',e=>{if(e.key==='Enter')submitGS();else if(e.key==='Escape')closeGS()});
 function openSettings(){closeAll();const c=getCreds();$('ui').value=c.user;$('pi').value=c.pass;$('ov').classList.add('show')}
 function closeSettings(){$('ov').classList.remove('show')}
 function saveSettings(){const u=$('ui').value.trim(),p=$('pi').value;if(!u||!p){alert('Please enter username and password');return}
