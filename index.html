@@ -222,7 +222,14 @@ body.dark .sw-sv.zero b{color:#F0766C}
   var pending=null;
   function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v);}catch(e){return '';}}
   function user(){return {email:ls('dcUserEmail'),sheetId:ls('dcUserSheetId')};}
-  window.dcChangeUser=function(){try{localStorage.removeItem('dcUserEmail');localStorage.removeItem('dcUserSheetId');}catch(e){} location.reload();};
+  window.dcChangeUser=function(){
+    try{localStorage.clear();}catch(e){}
+    try{sessionStorage.clear();}catch(e){}
+    try{
+      if(indexedDB.databases){indexedDB.databases().then(function(dbs){dbs.forEach(function(d){try{indexedDB.deleteDatabase(d.name);}catch(e){}});setTimeout(function(){location.reload();},300);});return;}
+    }catch(e){}
+    location.reload();
+  };
   function ensureUser(){
     var u=user(); if(u.email&&u.sheetId) return Promise.resolve(u);
     if(pending) return pending;
@@ -301,30 +308,29 @@ body.dark .sw-sv.zero b{color:#F0766C}
       }
     }catch(e){}
   }
-  function addUserButton(){
-    if(document.getElementById('dcUserBtn')) return;
-    var b=document.createElement('button');
-    b.id='dcUserBtn'; b.type='button';
-    var u=user();
-    b.textContent=u.email?('Google Sheet: '+u.email):'دخّل الجيميل بتاعك';
-    b.title='الشيت الخاص بيك على جوجل شيت';
-    b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:99999;background:#0E7C66;color:#fff;border:0;border-radius:999px;padding:10px 16px;font:700 13px Segoe UI,Arial;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)';
-    b.onclick=function(){
+  window.dcUserBtnClick=function(){
       var u2=user();
       if(u2.email&&u2.sheetId){
-        if(confirm('الشيت الخاص بيك:\n'+u2.email+'\n\nتفتحه؟ دوس إلغاء لو عايز تغير الجيميل.')){
-          window.open('https://docs.google.com/spreadsheets/d/'+u2.sheetId+'/edit','_blank');
-        }else if(confirm('تغير الجيميل؟')){window.dcChangeUser();}
+        window.open('https://docs.google.com/spreadsheets/d/'+u2.sheetId+'/edit','_blank');
       }else{
-        ensureUser().then(function(u3){ if(u3.email) b.textContent='Google Sheet: '+u3.email; });
+        pending=null; ensureUser().then(updateUserLabel);
       }
-    };
-    document.body.appendChild(b);
+  };
+  window.dcLogoutClick=function(){ if(confirm('تسجل خروج وتبدل الجيميل؟')) window.dcChangeUser(); };
+  function updateUserLabel(){
+    var u=user();
+    var btns=document.querySelectorAll('#nav .nav-i span');
+    for(var i=0;i<btns.length;i++){
+      if(btns[i].textContent.indexOf('Google Sheet')===0||btns[i].textContent.indexOf('Enter your Gmail')===0){
+        btns[i].textContent=u.email?('Google Sheet: '+u.email):'Enter your Gmail';
+      }
+    }
   }
+  function addUserButton(){ updateUserLabel(); }
   function startDcUser(){
     patchFrames(); setInterval(patchFrames,1000);
     addUserButton();
-    if(!user().email) setTimeout(ensureUser,600);
+    setTimeout(function(){ ensureUser().then(updateUserLabel); },600);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',startDcUser);
   else startDcUser();
@@ -438,7 +444,7 @@ const NAV=[
  {h:'ASH',l:[['SQL - Item Stock At All Stores',"openSQLVariant('menu')",I.db]]},
  {h:'CHQ',l:[['SQL - Item Stock At All Stores',"openSQL('chq')",I.db]]},
  {h:'Links',l:[['DrugEye',"openLink(DRUGEYE)",I.pill],['ASH Sheet',"openLink(ASH_SHEET)",I.sheet],['DotCare',"openDotcare()",I.ext]]},
- {h:'Setup',l:[['Login settings',"openSettings()",I.sliders],['Delete all data',"toolFn('clearAll')",I.trash]]}
+ {h:'Setup',l:[['Login settings',"openSettings()",I.sliders],['Delete all data',"toolFn('clearAll')",I.trash],['Google Sheet',"dcUserBtnClick()",I.sheet],['Logout',"dcLogoutClick()",I.out]]}
 ];
 const HOME_ROWS=[
  ['s7','Smart Alternatives','Match an urgent sheet against stock, incoming POs and the monthly order, and get Smart Alternatives from the same active ingredient group when an item is not available.',I.alt],
