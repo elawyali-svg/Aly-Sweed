@@ -213,6 +213,125 @@ body.dark .sw-sv.zero b{color:#F0766C}
 </style>
 </head>
 <body>
+<script>
+/* DotCare per-Gmail Google Sheet: alternatives shared, other data per user */
+(function(){
+  var MASTER='1J08bi0-F1sLDqPqzPxEqdA0ECJ92VyZpyeHwWChqTW0';
+  var EXEC='https://script.google.com/macros/s/AKfycbxyHPEbrrK6VNR7sHqrHN8FqtdBvN4DW5MLrRq-LbqAoRnmlyHK_6762qSO7CFUoJtANg/exec';
+  var TOKEN='dc-0f4ac01a7adfacc010f04d3b';
+  var pending=null;
+  function ls(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';localStorage.setItem(k,v);}catch(e){return '';}}
+  function user(){return {email:ls('dcUserEmail'),sheetId:ls('dcUserSheetId')};}
+  window.dcChangeUser=function(){try{localStorage.removeItem('dcUserEmail');localStorage.removeItem('dcUserSheetId');}catch(e){} location.reload();};
+  function ensureUser(){
+    var u=user(); if(u.email&&u.sheetId) return Promise.resolve(u);
+    if(pending) return pending;
+    pending=new Promise(function(resolve){
+      var email=(u.email||'').trim();
+      while(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+        email=(prompt('اكتب الجيميل بتاعك عشان يتعملك شيت خاص بيك على جوجل شيت:','')||'').trim().toLowerCase();
+        if(!email){resolve({email:'',sheetId:''});pending=null;return;}
+      }
+      fetch(EXEC,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:TOKEN,action:'register',email:email})})
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if(d&&d.ok&&d.sheetId){ls('dcUserEmail',email);ls('dcUserSheetId',d.sheetId);alert('تمام، اتعملك شيت خاص بيك على جوجل شيت:\n'+email);resolve({email:email,sheetId:d.sheetId});}
+        else{alert('معرفتش أعمل الشيت، جرّب تاني.');resolve({email:'',sheetId:''});}
+        pending=null;
+      }).catch(function(){alert('معرفتش أوصل لجوجل شيت، اتأكد من النت وجرّب تاني.');resolve({email:'',sheetId:''});pending=null;});
+    });
+    return pending;
+  }
+  window.dcEnsureUser=ensureUser;
+  function patchWindow(w){
+    try{
+      if(!w||w.__dcPatched||!w.fetch) return; w.__dcPatched=true;
+      var origFetch=w.fetch.bind(w);
+      w.fetch=function(input,init){
+        var url=typeof input==='string'?input:(input&&input.url)||'';
+        init=init||{};
+        if(url.indexOf('script.google.com')>-1 && init.body && typeof init.body==='string'){
+          try{
+            var b=JSON.parse(init.body);
+            if(b && b.tab && !b.action){
+              if(b.tab==='Active Ingredients'){
+                return Promise.resolve(new w.Response(JSON.stringify({ok:true,tab:b.tab,shared:true}),{headers:{'Content-Type':'application/json'}}));
+              }
+              return ensureUser().then(function(u){
+                if(u.sheetId){b.sheetId=u.sheetId;b.email=u.email;init.body=JSON.stringify(b);}
+                return origFetch(input,init);
+              });
+            }
+          }catch(e){}
+        }
+        if(url.indexOf('docs.google.com/spreadsheets/d/'+MASTER)>-1 && url.indexOf('Active')<0){
+          var u=user(); if(u.sheetId){url=url.replace(MASTER,u.sheetId); if(typeof input==='string') input=url;}
+        }
+        return origFetch(input,init);
+      };
+      var proto=w.HTMLScriptElement&&w.HTMLScriptElement.prototype;
+      var desc=proto&&Object.getOwnPropertyDescriptor(proto,'src');
+      if(desc&&desc.set){
+        Object.defineProperty(proto,'src',{
+          get:desc.get, configurable:true, enumerable:true,
+          set:function(v){
+            try{
+              if(typeof v==='string' && v.indexOf('script.google.com')>-1 && v.indexOf('tab=')>-1 && v.indexOf('Active')<0){
+                var u=user(); if(u.sheetId && v.indexOf('sheetId=')<0) v+='&sheetId='+encodeURIComponent(u.sheetId)+'&email='+encodeURIComponent(u.email);
+              }
+              if(typeof v==='string' && v.indexOf('docs.google.com/spreadsheets/d/'+MASTER)>-1 && v.indexOf('Active')<0){
+                var u2=user(); if(u2.sheetId) v=v.replace(MASTER,u2.sheetId);
+              }
+            }catch(e){}
+            desc.set.call(this,v);
+          }
+        });
+      }
+    }catch(e){}
+  }
+  patchWindow(window);
+  function patchFrames(){
+    try{
+      var frames=document.querySelectorAll('iframe');
+      for(var i=0;i<frames.length;i++){
+        (function(f){
+          try{patchWindow(f.contentWindow);}catch(e){}
+          if(!f.__dcHook){f.__dcHook=true;f.addEventListener('load',function(){try{patchWindow(f.contentWindow);}catch(e){}});}
+        })(frames[i]);
+      }
+    }catch(e){}
+  }
+  function addUserButton(){
+    if(document.getElementById('dcUserBtn')) return;
+    var b=document.createElement('button');
+    b.id='dcUserBtn'; b.type='button';
+    var u=user();
+    b.textContent=u.email?('Google Sheet: '+u.email):'دخّل الجيميل بتاعك';
+    b.title='الشيت الخاص بيك على جوجل شيت';
+    b.style.cssText='position:fixed;left:14px;bottom:14px;z-index:99999;background:#0E7C66;color:#fff;border:0;border-radius:999px;padding:10px 16px;font:700 13px Segoe UI,Arial;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35)';
+    b.onclick=function(){
+      var u2=user();
+      if(u2.email&&u2.sheetId){
+        if(confirm('الشيت الخاص بيك:\n'+u2.email+'\n\nتفتحه؟ دوس إلغاء لو عايز تغير الجيميل.')){
+          window.open('https://docs.google.com/spreadsheets/d/'+u2.sheetId+'/edit','_blank');
+        }else if(confirm('تغير الجيميل؟')){window.dcChangeUser();}
+      }else{
+        ensureUser().then(function(u3){ if(u3.email) b.textContent='Google Sheet: '+u3.email; });
+      }
+    };
+    document.body.appendChild(b);
+  }
+  function startDcUser(){
+    patchFrames(); setInterval(patchFrames,1000);
+    addUserButton();
+    if(!user().email) setTimeout(ensureUser,600);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',startDcUser);
+  else startDcUser();
+})();
+</script>
+
+
 <aside class="side" id="side">
   <button class="brand" onclick="go('welcome')" aria-label="Home"><span class="brand-mark"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span class="brand-name">ALY <b>SWEED</b></span></button>
   <nav class="nav" id="nav" aria-label="Main"></nav>
@@ -1090,38 +1209,9 @@ td[contenteditable]{outline:2px solid var(--orange);background:var(--warn-bg)}
   .content{height:auto}.table-scroll{overflow:visible}body{background:#fff!important}
 }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
-
-/* ---- header look: same as Urgent Request (upload strip + results bar) ---- */
-.uploads-card{border-radius:12px;overflow:hidden;margin-bottom:12px}
-.uploads{padding:0;gap:0;grid-template-columns:repeat(5,minmax(0,1fr))}
-.uploads>.card{padding:12px 12px;border-radius:0}
-.uploads>.card+.card{border-left:1px solid var(--line)}
-.up-label{font-size:13px;font-weight:600;margin:0 0 7px;color:var(--ink)}
-.up-field{height:32px;gap:0;padding:0;border-radius:8px;overflow:hidden;background:var(--inp)}
-.up-field:hover{border-color:var(--muted)}
-.up-field .choose{order:1;align-self:stretch;display:flex;align-items:center;padding:0 8px;background:var(--paper);color:var(--ink);border-right:1px solid var(--line);font-size:12px;font-weight:500}
-.up-field .choose:hover{color:var(--ink)}
-.up-field .g-btn{order:2;margin:0 0 0 4px}
-.up-field .up-name,.up-field .up-none{order:3;padding:0 6px;font-size:11.5px}
-.up-field .removefile{order:4}
-@media(max-width:1100px){.uploads{grid-template-columns:repeat(3,minmax(0,1fr))}.uploads>.card+.card{border-left:0;border-top:1px solid var(--line)}}
-@media(max-width:640px){.uploads{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.results-head{padding:10px 14px;gap:10px;border-bottom:1px solid var(--line)}
-.results-head h2{font-size:14.5px;font-weight:600}
-.summary{background:var(--inp);padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--muted)}
-.summary:empty{display:none}
-.toolbar{margin-left:auto;justify-content:flex-end;gap:8px}
-.field input,#manualQty{border-radius:8px;font-size:13px}
-.btn{border-radius:6px;height:29px;padding:0 11px;font-size:12.5px}
-#resetEditsBtn{position:relative;margin-left:10px}
-#resetEditsBtn::before{content:"";position:absolute;left:-9px;top:-3px;bottom:-3px;width:1px;background:var(--line)}
-/* Apps Script link: hidden from the screen (the saved URL keeps working); only its status text can show */
-.apps-row label,.apps-row input{display:none}
-.apps-row{padding:0 16px}
-.apps-row:has(.apps-st:not(:empty)){padding:0 16px 10px}
-.apps-row:has(.apps-st:empty){display:none}
 </style></head>
 <body>
+
 
 <div class="content">
     <div class="page-head">
@@ -2002,7 +2092,9 @@ function buildRawSaveRows(wb){
   (wb.names||[]).forEach(function(name){
     var rows=wb.sheets[name]||[];
     var n=rows.filter(function(r){ return (r||[]).some(function(c){ return String(c==null?"":c).trim()!==""; }); }).length;
-    if(!best||n>best.n) best={rows:rows,n:n};
+    var h=((rows[0]||[]).map(function(c){return String(c==null?"":c).trim().toUpperCase()}).join(' | '));
+    var score=n+(h.indexOf('APPROVED')>-1?1000000:0);
+    if(!best||score>best.score) best={rows:rows,n:n,score:score};
   });
   if(!best||best.n<2) return null;
   var out=[];
@@ -3232,6 +3324,7 @@ body.dark .seq-tbl tbody tr.row-sel>td:first-child{color:#06201B!important}
 </style>
 </head>
 <body>
+
 <div class="busy show" id="busy"><div class="spin"></div><div id="busyMsg">Loading data…</div></div>
 <div class="container-fluid">
 
@@ -3650,9 +3743,9 @@ const MON=(function(){
       const put=(k,e,via)=>{k=k.toUpperCase();let a=map.get(k);if(!a){a=[];map.set(k,a)}if(!a.some(x=>x.e===e))a.push({e:e,via:via})};
       W.SheetNames.forEach(sn=>{
         const R=XLSX.utils.sheet_to_json(W.Sheets[sn],{header:1,defval:'',raw:true});
-        const hr=R.findIndex(r=>{const h=r.map(lc);return h.includes('item code')&&h.some(x=>x.startsWith('approved'))});
+        const hr=R.findIndex(r=>{const h=r.map(lc);return h.includes('item code')&&h.some(x=>x.startsWith('approved')||x==='45 day'||x==='60 day')});
         if(hr===-1)return;
-        const H=R[hr].map(lc), ci=H.indexOf('item code'), ni=H.findIndex(x=>x==='product name'||x==='item name'), qi=H.findIndex(x=>x==='pr qty'), ai=H.findIndex(x=>x.startsWith('approved'));
+        const H=R[hr].map(lc), ci=H.indexOf('item code'), ni=H.findIndex(x=>x==='product name'||x==='item name'), qi=H.findIndex(x=>x==='pr qty'), ai=H.findIndex(x=>x.startsWith('approved')); if(ai===-1)ai=H.indexOf('45 day'); if(ai===-1)ai=H.indexOf('60 day');
         const li=[]; H.forEach((x,i)=>{if(/^linked\s*code/.test(x))li.push(i)});
         for(let i=hr+1;i<R.length;i++){
           const r=R[i], code=ck(r[ci]); if(!code)continue;
@@ -5537,7 +5630,9 @@ const GS=(function(){
     W.SheetNames.forEach(sn=>{
       const rows=XLSX.utils.sheet_to_json(W.Sheets[sn],{header:1,defval:'',raw:true});
       const n=rows.filter(r=>(r||[]).some(c=>String(c==null?'':c).trim()!=='')).length;
-      if(!best||n>best.n)best={rows,n};
+      const h=((rows[0]||[]).map(c=>String(c==null?'':c).trim().toUpperCase()).join(' | '));
+      const score=n+(h.includes('APPROVED')?1000000:0);
+      if(!best||score>best.score)best={rows,n,score};
     });
     return best?cap(best.rows):null;
   }
@@ -5643,7 +5738,7 @@ const GS=(function(){
     if(h.includes('الجروب'))return false; /* missing tab: gviz returned Active Ingredients */
     if(slot==='req'||slot==='nreq')return /CODE|ITEM|PRODUCT/.test(h);
     if(slot==='rec'||slot==='instock')return h.includes('PO');
-    if(slot==='mon')return h.includes('ITEM CODE')&&h.includes('APPROVED');
+    if(slot==='mon')return h.includes('ITEM CODE')&&(h.includes('APPROVED')||h.includes('45 DAY')||h.includes('60 DAY'));
     if(slot==='stk'||slot==='stock')return h.includes('CODE')&&(h.includes('QTY')||h.includes('TOTAL ON HAND'));
     return true;
   }
