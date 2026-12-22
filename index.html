@@ -265,7 +265,11 @@ body.dark .sw-sv.zero b{color:#F0766C}
                 return Promise.resolve(new w.Response(JSON.stringify({ok:true,tab:b.tab,shared:true}),{headers:{'Content-Type':'application/json'}}));
               }
               return ensureUser().then(function(u){
-                if(u.sheetId){b.sheetId=u.sheetId;b.email=u.email;init.body=JSON.stringify(b);}
+                if(!u.sheetId){
+                  alert('لازم تدخل الجيميل الأول عشان الشيتات تترفع على الشيت الخاص بيك.');
+                  return new w.Response(JSON.stringify({ok:false,error:'login required'}),{headers:{'Content-Type':'application/json'}});
+                }
+                b.sheetId=u.sheetId;b.email=u.email;init.body=JSON.stringify(b);
                 return origFetch(input,init);
               });
             }
