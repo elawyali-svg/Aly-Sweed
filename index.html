@@ -288,7 +288,13 @@ body.dark .sw-sv.zero b{color:#F0766C}
           set:function(v){
             try{
               if(typeof v==='string' && v.indexOf('script.google.com')>-1 && v.indexOf('tab=')>-1 && v.indexOf('Active')<0){
-                var u=user(); if(u.sheetId && v.indexOf('sheetId=')<0) v+='&sheetId='+encodeURIComponent(u.sheetId)+'&email='+encodeURIComponent(u.email);
+                var u=user();
+                if(!u.sheetId){
+                  alert('لازم تدخل الجيميل الأول.');
+                  var m=v.match(/[?&]callback=([^&]+)/);
+                  if(m){var cb=decodeURIComponent(m[1]); setTimeout(function(){try{window[cb]({ok:false,rows:[]});}catch(e){}},50);}
+                  v='about:blank';
+                }else if(v.indexOf('sheetId=')<0) v+='&sheetId='+encodeURIComponent(u.sheetId)+'&email='+encodeURIComponent(u.email);
               }
               if(typeof v==='string' && v.indexOf('docs.google.com/spreadsheets/d/'+MASTER)>-1 && v.indexOf('Active')<0){
                 var u2=user(); if(u2.sheetId) v=v.replace(MASTER,u2.sheetId);
