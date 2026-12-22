@@ -267,7 +267,7 @@ body.dark .sw-sv.zero b{color:#F0766C}
               return ensureUser().then(function(u){
                 if(!u.sheetId){
                   alert('لازم تدخل الجيميل الأول عشان الشيتات تترفع على الشيت الخاص بيك.');
-                  return new w.Response(JSON.stringify({ok:false,error:'login required'}),{headers:{'Content-Type':'application/json'}});
+                  return new w.Response(JSON.stringify({ok:false,error:'login required'}),{status:401,headers:{'Content-Type':'application/json'}});
                 }
                 b.sheetId=u.sheetId;b.email=u.email;init.body=JSON.stringify(b);
                 return origFetch(input,init);
@@ -313,6 +313,28 @@ body.dark .sw-sv.zero b{color:#F0766C}
       }
     }catch(e){}
   }
+  function guardUploads(w){
+    try{
+      if(!w||w.__dcUploadGuard) return; w.__dcUploadGuard=true;
+      function blocked(e){
+        var u=user(); if(u.email&&u.sheetId) return false;
+        e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+        try{ if(e.target&&e.target.type==='file') e.target.value=''; }catch(err){}
+        alert('لازم تدخل الجيميل الأول، وبعدها ارفع الشيت تاني.');
+        pending=null; ensureUser().then(updateUserLabel);
+        return true;
+      }
+      w.addEventListener('change',function(e){
+        var t=e.target;
+        if(t&&t.type==='file'&&t.files&&t.files.length) blocked(e);
+      },true);
+      w.addEventListener('drop',function(e){
+        if(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files.length) blocked(e);
+      },true);
+    }catch(e){}
+  }
+  var _patchWindow=patchWindow;
+  patchWindow=function(w){ _patchWindow(w); guardUploads(w); };
   patchWindow(window);
   function patchFrames(){
     try{
