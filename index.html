@@ -2244,7 +2244,7 @@ function saveSheetToGoogle(key){
     if(!rows) throw new Error("no rows to save");
     return postRowsToGoogle(tab,rows,label).then(function(ok){
       if(ok){
-        if(key==="active") googleActiveRows=rows; idbOp("readwrite",function(store){return store.put({rows:rows},"g:active");}).catch(function(){});
+        if(key==="active"){ googleActiveRows=rows; idbOp("readwrite",function(store){return store.put({rows:rows},"g:active");}).catch(function(){}); }
         else if(googleRows.hasOwnProperty(key)){ googleRows[key]=rows; googleCounts[key]=rows.length-1; }
       }
       return ok;
