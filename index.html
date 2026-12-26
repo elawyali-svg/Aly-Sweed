@@ -2060,14 +2060,14 @@ function fetchGoogleAoa(csvUrl,sheet,attempt){
 function loadGoogleActive(){
   return fetchGoogleAoa(GSHEET_CSV,"Active Ingredients").then(function(rows){
     if(!rows||rows.length<2) return false;
-    googleActiveRows=rows;
+    googleActiveRows=rows; idbOp("readwrite",function(store){return store.put({rows:rows},"g:active");}).catch(function(){});
     return parseAll().then(function(){ return !!googleActiveCount; });
   }).catch(function(){ return false; });
 }
 function loadGoogleStock(){
   return fetchGoogleAoa(GSHEET_STOCK_CSV,"Stock").then(function(rows){
     if(!rows||rows.length<2) return false;
-    googleStockRows=rows;
+    googleStockRows=rows; idbOp("readwrite",function(store){return store.put({rows:rows},"g:stock");}).catch(function(){});
     return parseAll().then(function(){ return !!googleStockCount; });
   }).catch(function(){ return false; });
 }
@@ -2079,7 +2079,7 @@ function loadGoogleTab(key){
   return fetchGoogleAoa(gsheetCsvUrl(tab),tab).then(function(rows){
     var data=(rows||[]).slice(1).filter(function(r){ return (r||[]).some(function(c){ return String(c==null?"":c).trim()!==""; }); });
     googleRows[key]=data.length?rows:null; /* empty/header-only tab = no file */
-    if(!googleRows[key]) return false;
+    if(!googleRows[key]) return false; idbOp("readwrite",function(store){return store.put({rows:rows},"g:"+key);}).catch(function(){});
     return parseAll().then(function(){ return !!googleRows[key]; });
   }).catch(function(){ return false; });
 }
@@ -2244,7 +2244,7 @@ function saveSheetToGoogle(key){
     if(!rows) throw new Error("no rows to save");
     return postRowsToGoogle(tab,rows,label).then(function(ok){
       if(ok){
-        if(key==="active") googleActiveRows=rows;
+        if(key==="active") googleActiveRows=rows; idbOp("readwrite",function(store){return store.put({rows:rows},"g:active");}).catch(function(){});
         else if(googleRows.hasOwnProperty(key)){ googleRows[key]=rows; googleCounts[key]=rows.length-1; }
       }
       return ok;
@@ -2984,7 +2984,7 @@ function removeFile(key){
   else if(key==="active"){ googleActiveRows=null; googleActiveCount=0; }
   else if(googleRows.hasOwnProperty(key)){ googleRows[key]=null; googleCounts[key]=0; }
   delete fileStatus[key];
-  idbOp("readwrite",function(store){ return store.delete(key); }).catch(function(){});
+  idbOp("readwrite",function(store){ store.delete(key); return store.delete("g:"+key); }).catch(function(){});
   parseAll(); /* slot stays empty until upload or G button */
 }
 function removeAdded(){
@@ -3149,11 +3149,12 @@ window.addEventListener("message",function(e){
   renderAll();
   var keys=FILE_DEFS.map(function(d){return d.key;});
   Promise.all(keys.map(function(key){
-    return idbOp("readonly",function(store){ return store.get(key); })
-      .then(function(rec){ if(rec&&rec.buffer) files[key]={name:rec.name,buffer:rec.buffer}; })
-      .catch(function(){ saveError=true; });
+    return Promise.all([
+      idbOp("readonly",function(store){ return store.get(key); }).then(function(rec){ if(rec&&rec.buffer) files[key]={name:rec.name,buffer:rec.buffer}; }),
+      idbOp("readonly",function(store){ return store.get("g:"+key); }).then(function(rec){ if(rec&&rec.rows){ if(key==="stock")googleStockRows=rec.rows; else if(key==="active")googleActiveRows=rec.rows; else googleRows[key]=rec.rows; } })
+    ]).catch(function(){ saveError=true; });
   })).then(function(){
-    var p=Object.keys(files).length?parseAll():Promise.resolve();
+    var p=(Object.keys(files).length||googleStockRows||googleActiveRows||Object.keys(googleRows).some(function(k){return googleRows[k];}))?parseAll():Promise.resolve();
     return p.then(function(){ setSaveLine(); });
   }).catch(function(){ setSaveLine(); });
 })();
